@@ -1,31 +1,55 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/recipe.dart';
 import '../models/recipe_category.dart';
 import '../state/auth_provider.dart';
+import '../state/navigation_provider.dart';
 import '../state/recipe_provider.dart';
 import '../theme/app_colors.dart';
+import '../widgets/category_item.dart';
+import '../widgets/recipe_card.dart';
 import '../widgets/state_view.dart';
+import 'detail_page.dart';
 
-/// Halaman uji Tahap 3: membuktikan data TheMealDB, kategori, pencarian,
-/// serta keadaan loading/error/kosong. Akan diganti Home sebenarnya
-/// (sesuai desain) pada Tahap 4.
-class HomePage extends StatefulWidget {
+/// Halaman Beranda: header Mandarin dengan sapaan dan kolom cari, banner
+/// rekomendasi, chip kategori, dan kartu resep yang digeser ke samping.
+class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
   @override
-  State<HomePage> createState() => _HomePageState();
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _HomeHeader(),
+            SizedBox(height: 20),
+            _FeaturedBanner(),
+            SizedBox(height: 20),
+            _CategorySection(),
+            SizedBox(height: 16),
+            _RecipeSection(),
+            SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _HomePageState extends State<HomePage> {
-  final _searchController = TextEditingController();
+// -----------------------------------------------------------------------
+// Header
+// -----------------------------------------------------------------------
 
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader();
+
+  String _initialOf(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return '?';
+    return String.fromCharCode(trimmed.runes.first).toUpperCase();
   }
 
   @override
@@ -33,70 +57,269 @@ class _HomePageState extends State<HomePage> {
     final textTheme = Theme.of(context).textTheme;
     final name = context.select<AuthProvider, String>((p) => p.displayLabel);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('CookingTime'),
-        actions: [
-          IconButton(
-            tooltip: 'Keluar',
-            icon: const Icon(Icons.logout),
-            onPressed: () => context.read<AuthProvider>().logout(),
-          ),
-        ],
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      decoration: const BoxDecoration(
+        color: AppColors.mandarin,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Text(
-              'Halo, $name!',
-              style: textTheme.titleMedium?.copyWith(
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: Colors.white,
+                  child: Text(
+                    _initialOf(name),
+                    style: const TextStyle(
+                      color: AppColors.sengaSengana,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 18,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Halo,',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: Colors.black87,
+                        ),
+                      ),
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.titleMedium?.copyWith(
+                          color: Colors.black,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Lapar? Mau masak apa\nhari ini?',
+              style: textTheme.headlineSmall?.copyWith(
+                color: Colors.black,
                 fontWeight: FontWeight.w700,
+                height: 1.25,
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: TextField(
-              controller: _searchController,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (value) =>
-                  context.read<RecipeProvider>().search(value),
-              decoration: InputDecoration(
-                hintText: 'Cari nama resep, mis. chicken',
-                prefixIcon: const Icon(Icons.search),
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 14,
+            const SizedBox(height: 16),
+            _SearchBar(
+              onTap: () => context
+                  .read<NavigationProvider>()
+                  .goTo(NavigationProvider.search),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tampak seperti kolom cari, tetapi hanya tombol yang membuka tab Cari.
+class _SearchBar extends StatelessWidget {
+  const _SearchBar({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          height: 52,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                const Icon(Icons.search, color: AppColors.textSecondary),
+                const SizedBox(width: 12),
+                Text(
+                  'Cari resep...',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
                 ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(30),
-                  borderSide: BorderSide.none,
-                ),
-              ),
+              ],
             ),
           ),
-          const SizedBox(height: 8),
-          const _CategoryBar(),
-          const Expanded(child: _RecipeList()),
+        ),
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------
+// Banner rekomendasi
+// -----------------------------------------------------------------------
+
+class _FeaturedBanner extends StatelessWidget {
+  const _FeaturedBanner();
+
+  /// Memilih satu resep yang tetap sepanjang hari dan berganti besok.
+  Recipe _pick(List<Recipe> recipes) {
+    final now = DateTime.now();
+    final dayOfYear = now.difference(DateTime(now.year)).inDays;
+    return recipes[dayOfYear % recipes.length];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final feed = context.select<RecipeProvider, Future<List<Recipe>>>(
+      (p) => p.feedFuture,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: FutureBuilder<List<Recipe>>(
+        future: feed,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const _BannerSkeleton();
+          }
+          final recipes = snapshot.data;
+          // Bila gagal atau kosong, banner disembunyikan. Daftar resep di
+          // bawahnya menampilkan pesan kesalahan beserta tombol "Coba lagi".
+          if (snapshot.hasError || recipes == null || recipes.isEmpty) {
+            return const SizedBox.shrink();
+          }
+
+          final picked = _pick(recipes);
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => DetailPage.open(context, picked),
+            child: _BannerCard(recipe: picked),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _BannerSkeleton extends StatelessWidget {
+  const _BannerSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 150,
+      decoration: BoxDecoration(
+        color: AppColors.daisyDesi,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: const Center(
+        child: CircularProgressIndicator(color: AppColors.mandarin),
+      ),
+    );
+  }
+}
+
+class _BannerCard extends StatelessWidget {
+  const _BannerCard({required this.recipe});
+
+  final Recipe recipe;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      height: 150,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.sengaSengana,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Rekomendasi hari ini',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: AppColors.daisyDesi,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  recipe.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleLarge?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Lihat resep',
+                      style: TextStyle(
+                        color: AppColors.daisyDesi,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(width: 4),
+                    Icon(
+                      Icons.arrow_forward,
+                      size: 16,
+                      color: AppColors.daisyDesi,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          ClipOval(
+            child: RecipeImage(url: recipe.thumbnail, width: 108, height: 108),
+          ),
         ],
       ),
     );
   }
 }
 
-class _CategoryBar extends StatelessWidget {
-  const _CategoryBar();
+// -----------------------------------------------------------------------
+// Kategori
+// -----------------------------------------------------------------------
+
+class _CategorySection extends StatelessWidget {
+  const _CategorySection();
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<RecipeProvider>();
 
     return SizedBox(
-      height: 56,
+      height: 52,
       child: FutureBuilder<List<RecipeCategory>>(
         future: provider.categoriesFuture,
         builder: (context, snapshot) {
@@ -128,19 +351,23 @@ class _CategoryBar extends StatelessWidget {
           final categories = snapshot.data ?? const <RecipeCategory>[];
           return ListView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
             children: [
-              _CategoryChip(
+              CategoryItem(
                 label: 'Semua',
-                selected: provider.selectedCategory == null,
-                onSelected: () => provider.selectCategory(null),
+                icon: categoryIcon(null),
+                selected: provider.homeCategory == null,
+                onTap: () => provider.selectHomeCategory(null),
               ),
-              for (final category in categories)
-                _CategoryChip(
+              for (final category in categories) ...[
+                const SizedBox(width: 10),
+                CategoryItem(
                   label: category.label,
-                  selected: provider.selectedCategory == category.name,
-                  onSelected: () => provider.selectCategory(category.name),
+                  icon: categoryIcon(category.name),
+                  selected: provider.homeCategory == category.name,
+                  onTap: () => provider.selectHomeCategory(category.name),
                 ),
+              ],
             ],
           );
         },
@@ -149,120 +376,77 @@ class _CategoryBar extends StatelessWidget {
   }
 }
 
-class _CategoryChip extends StatelessWidget {
-  const _CategoryChip({
-    required this.label,
-    required this.selected,
-    required this.onSelected,
-  });
+// -----------------------------------------------------------------------
+// Daftar resep
+// -----------------------------------------------------------------------
 
-  final String label;
-  final bool selected;
-  final VoidCallback onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        showCheckmark: false,
-        onSelected: (_) => onSelected(),
-        selectedColor: AppColors.mandarin,
-        backgroundColor: Colors.white,
-        shape: const StadiumBorder(),
-        side: BorderSide.none,
-        labelStyle: TextStyle(
-          color: selected ? Colors.white : AppColors.textPrimary,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
-class _RecipeList extends StatelessWidget {
-  const _RecipeList();
+class _RecipeSection extends StatelessWidget {
+  const _RecipeSection();
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<RecipeProvider>();
+    final category = provider.homeCategory;
+    final title =
+        category == null ? 'Resep Pilihan' : RecipeCategory.labelFor(category);
 
-    return FutureBuilder<List<Recipe>>(
-      future: provider.recipesFuture,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const StateView.loading(message: 'Memuat resep...');
-        }
-        if (snapshot.hasError) {
-          return StateView.fromError(
-            snapshot.error!,
-            onRetry: provider.reload,
-          );
-        }
-
-        final recipes = snapshot.data ?? const <Recipe>[];
-        if (recipes.isEmpty) {
-          return const StateView.empty(
-            message: 'Resep tidak ditemukan. Coba kata kunci atau kategori '
-                'lain.',
-          );
-        }
-
-        return ListView.separated(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          itemCount: recipes.length,
-          separatorBuilder: (context, index) => const Divider(height: 1),
-          itemBuilder: (context, index) =>
-              _RecipeTile(recipe: recipes[index]),
-        );
-      },
-    );
-  }
-}
-
-class _RecipeTile extends StatelessWidget {
-  const _RecipeTile({required this.recipe});
-
-  final Recipe recipe;
-
-  @override
-  Widget build(BuildContext context) {
-    final subtitle =
-        [recipe.category, recipe.area].where((e) => e.isNotEmpty).join(' • ');
-
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: SizedBox(
-          width: 56,
-          height: 56,
-          child: recipe.thumbnail.isEmpty
-              ? const ColoredBox(
-                  color: AppColors.daisyDesi,
-                  child: Icon(Icons.restaurant, color: AppColors.mandarin),
-                )
-              : CachedNetworkImage(
-                  imageUrl: recipe.thumbnail,
-                  fit: BoxFit.cover,
-                  placeholder: (context, url) =>
-                      const ColoredBox(color: AppColors.daisyDesi),
-                  errorWidget: (context, url, error) => const ColoredBox(
-                    color: AppColors.daisyDesi,
-                    child: Icon(Icons.restaurant, color: AppColors.mandarin),
-                  ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Text(
+            title,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
+          ),
         ),
-      ),
-      title: Text(
-        recipe.name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-      subtitle: subtitle.isEmpty ? null : Text(subtitle),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 250,
+          child: FutureBuilder<List<Recipe>>(
+            future: provider.homeFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const StateView.loading(message: 'Memuat resep...');
+              }
+              if (snapshot.hasError) {
+                return StateView.fromError(
+                  snapshot.error!,
+                  onRetry: provider.reloadHome,
+                );
+              }
+
+              final recipes = snapshot.data ?? const <Recipe>[];
+              if (recipes.isEmpty) {
+                return const StateView.empty(
+                  message: 'Belum ada resep untuk kategori ini.',
+                );
+              }
+
+              return ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 6,
+                ),
+                itemCount: recipes.length,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(width: 14),
+                itemBuilder: (context, index) {
+                  final recipe = recipes[index];
+                  return RecipeCard(
+                    recipe: recipe,
+                    width: 168,
+                    onTap: () => DetailPage.open(context, recipe),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
