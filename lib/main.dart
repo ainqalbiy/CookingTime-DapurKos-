@@ -9,6 +9,8 @@ import 'services/recipe_service.dart';
 import 'state/auth_provider.dart';
 import 'state/navigation_provider.dart';
 import 'state/recipe_provider.dart';
+import 'storage/database_helper.dart';
+import 'storage/preferences_helper.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
@@ -35,8 +37,17 @@ class CookingTimeApp extends StatelessWidget {
           create: (_) => RecipeService(),
           dispose: (_, service) => service.dispose(),
         ),
+        Provider<DatabaseHelper>(
+          create: (_) => DatabaseHelper(),
+          dispose: (_, database) => database.close(),
+        ),
+        Provider<PreferencesHelper>(create: (_) => PreferencesHelper()),
         ChangeNotifierProvider<RecipeProvider>(
-          create: (context) => RecipeProvider(context.read<RecipeService>()),
+          create: (context) => RecipeProvider(
+            context.read<RecipeService>(),
+            context.read<DatabaseHelper>(),
+            context.read<PreferencesHelper>(),
+          ),
         ),
         ChangeNotifierProvider<NavigationProvider>(
           create: (_) => NavigationProvider(),
