@@ -7,6 +7,7 @@ import 'firebase_options.dart';
 import 'services/firebase_service.dart';
 import 'services/recipe_service.dart';
 import 'state/auth_provider.dart';
+import 'state/navigation_provider.dart';
 import 'state/recipe_provider.dart';
 import 'theme/app_theme.dart';
 
@@ -36,6 +37,9 @@ class CookingTimeApp extends StatelessWidget {
         ),
         ChangeNotifierProvider<RecipeProvider>(
           create: (context) => RecipeProvider(context.read<RecipeService>()),
+        ),
+        ChangeNotifierProvider<NavigationProvider>(
+          create: (_) => NavigationProvider(),
         ),
       ],
       child: MaterialApp(
