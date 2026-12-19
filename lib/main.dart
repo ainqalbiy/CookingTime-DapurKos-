@@ -5,7 +5,9 @@ import 'package:provider/provider.dart';
 import 'auth_gate.dart';
 import 'firebase_options.dart';
 import 'services/firebase_service.dart';
+import 'services/recipe_service.dart';
 import 'state/auth_provider.dart';
+import 'state/recipe_provider.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
@@ -27,6 +29,13 @@ class CookingTimeApp extends StatelessWidget {
         ChangeNotifierProvider<AuthProvider>(
           create: (context) =>
               AuthProvider(context.read<AppFirebaseService>()),
+        ),
+        Provider<RecipeService>(
+          create: (_) => RecipeService(),
+          dispose: (_, service) => service.dispose(),
+        ),
+        ChangeNotifierProvider<RecipeProvider>(
+          create: (context) => RecipeProvider(context.read<RecipeService>()),
         ),
       ],
       child: MaterialApp(
