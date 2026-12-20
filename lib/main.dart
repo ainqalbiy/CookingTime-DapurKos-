@@ -6,7 +6,9 @@ import 'auth_gate.dart';
 import 'firebase_options.dart';
 import 'services/firebase_service.dart';
 import 'services/recipe_service.dart';
+import 'services/repository.dart';
 import 'state/auth_provider.dart';
+import 'state/favorite_provider.dart';
 import 'state/navigation_provider.dart';
 import 'state/recipe_provider.dart';
 import 'storage/database_helper.dart';
@@ -42,12 +44,30 @@ class CookingTimeApp extends StatelessWidget {
           dispose: (_, database) => database.close(),
         ),
         Provider<PreferencesHelper>(create: (_) => PreferencesHelper()),
+        Provider<Repository>(
+          create: (context) => Repository(
+            context.read<DatabaseHelper>(),
+            context.read<RecipeService>(),
+          ),
+          dispose: (_, repository) => repository.dispose(),
+        ),
         ChangeNotifierProvider<RecipeProvider>(
           create: (context) => RecipeProvider(
             context.read<RecipeService>(),
             context.read<DatabaseHelper>(),
             context.read<PreferencesHelper>(),
           ),
+        ),
+        // Favorit mengikuti akun yang sedang login.
+        ChangeNotifierProxyProvider<AuthProvider, FavoriteProvider>(
+          create: (context) => FavoriteProvider(context.read<Repository>())
+            ..updateUser(context.read<AuthProvider>().uid),
+          update: (context, auth, favorites) {
+            final provider =
+                favorites ?? FavoriteProvider(context.read<Repository>());
+            provider.updateUser(auth.uid);
+            return provider;
+          },
         ),
         ChangeNotifierProvider<NavigationProvider>(
           create: (_) => NavigationProvider(),

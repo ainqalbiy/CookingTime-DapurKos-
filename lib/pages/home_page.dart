@@ -8,6 +8,7 @@ import '../state/navigation_provider.dart';
 import '../state/recipe_provider.dart';
 import '../theme/app_colors.dart';
 import '../widgets/category_item.dart';
+import '../widgets/favorite_widgets.dart';
 import '../widgets/recipe_card.dart';
 import '../widgets/state_view.dart';
 import 'detail_page.dart';
@@ -436,7 +437,7 @@ class _RecipeSection extends StatelessWidget {
                     const SizedBox(width: 14),
                 itemBuilder: (context, index) {
                   final recipe = recipes[index];
-                  return RecipeCard(
+                  return FavoriteRecipeCard(
                     recipe: recipe,
                     width: 168,
                     onTap: () => DetailPage.open(context, recipe),

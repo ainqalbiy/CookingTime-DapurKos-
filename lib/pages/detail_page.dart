@@ -5,6 +5,7 @@ import '../models/recipe.dart';
 import '../models/recipe_category.dart';
 import '../state/recipe_provider.dart';
 import '../theme/app_colors.dart';
+import '../widgets/favorite_widgets.dart';
 import '../widgets/recipe_card.dart';
 import '../widgets/state_view.dart';
 
@@ -82,6 +83,11 @@ class DetailPage extends StatelessWidget {
               icon: Icons.arrow_back,
               onTap: () => Navigator.of(context).maybePop(),
             ),
+          ),
+          Positioned(
+            top: media.padding.top + 8,
+            right: 16,
+            child: FavoriteToggleButton(recipe: recipe),
           ),
         ],
       ),

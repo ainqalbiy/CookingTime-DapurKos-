@@ -8,7 +8,7 @@ import '../models/recipe_search_result.dart';
 import '../state/recipe_provider.dart';
 import '../theme/app_colors.dart';
 import '../widgets/category_item.dart';
-import '../widgets/recipe_card.dart';
+import '../widgets/favorite_widgets.dart';
 import '../widgets/state_view.dart';
 import 'detail_page.dart';
 
@@ -409,7 +409,7 @@ class _SearchResults extends StatelessWidget {
                   final recipe = result.recipes[index];
                   return SizedBox(
                     height: 200,
-                    child: RecipeCard(
+                    child: FavoriteRecipeCard(
                       recipe: recipe,
                       onTap: () => DetailPage.open(context, recipe),
                     ),
