@@ -3,6 +3,9 @@
 class Validators {
   Validators._();
 
+  /// Panjang maksimal catatan modifikasi.
+  static const int maxNoteLength = 1000;
+
   static final RegExp _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
   static String? name(String? value) {
@@ -30,6 +33,15 @@ class Validators {
     final text = value ?? '';
     if (text.isEmpty) return 'Konfirmasi kata sandi tidak boleh kosong';
     if (text != original) return 'Konfirmasi kata sandi tidak sama';
+    return null;
+  }
+
+  static String? note(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return 'Catatan tidak boleh kosong';
+    if (text.length > maxNoteLength) {
+      return 'Catatan maksimal $maxNoteLength karakter';
+    }
     return null;
   }
 }

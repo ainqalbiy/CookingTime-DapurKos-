@@ -10,6 +10,7 @@ import 'services/repository.dart';
 import 'state/auth_provider.dart';
 import 'state/favorite_provider.dart';
 import 'state/navigation_provider.dart';
+import 'state/notes_provider.dart';
 import 'state/recipe_provider.dart';
 import 'storage/database_helper.dart';
 import 'storage/preferences_helper.dart';
@@ -58,13 +59,22 @@ class CookingTimeApp extends StatelessWidget {
             context.read<PreferencesHelper>(),
           ),
         ),
-        // Favorit mengikuti akun yang sedang login.
+        // Favorit dan catatan mengikuti akun yang sedang login.
         ChangeNotifierProxyProvider<AuthProvider, FavoriteProvider>(
           create: (context) => FavoriteProvider(context.read<Repository>())
             ..updateUser(context.read<AuthProvider>().uid),
           update: (context, auth, favorites) {
             final provider =
                 favorites ?? FavoriteProvider(context.read<Repository>());
+            provider.updateUser(auth.uid);
+            return provider;
+          },
+        ),
+        ChangeNotifierProxyProvider<AuthProvider, NotesProvider>(
+          create: (context) => NotesProvider(context.read<Repository>())
+            ..updateUser(context.read<AuthProvider>().uid),
+          update: (context, auth, notes) {
+            final provider = notes ?? NotesProvider(context.read<Repository>());
             provider.updateUser(auth.uid);
             return provider;
           },

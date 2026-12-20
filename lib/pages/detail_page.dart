@@ -6,8 +6,10 @@ import '../models/recipe_category.dart';
 import '../state/recipe_provider.dart';
 import '../theme/app_colors.dart';
 import '../widgets/favorite_widgets.dart';
+import '../widgets/notes_entry.dart';
 import '../widgets/recipe_card.dart';
 import '../widgets/state_view.dart';
+import 'notes_page.dart';
 
 /// Halaman detail resep. Menerima object [Recipe] dari halaman asal.
 ///
@@ -69,6 +71,11 @@ class DetailPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _Header(recipe: recipe),
+                    const SizedBox(height: 16),
+                    NotesEntry(
+                      recipe: recipe,
+                      onTap: () => NotesPage.open(context, recipe),
+                    ),
                     const SizedBox(height: 20),
                     _DetailBody(recipe: recipe),
                   ],

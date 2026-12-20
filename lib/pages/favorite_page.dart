@@ -5,6 +5,7 @@ import '../models/favorite.dart';
 import '../models/recipe_category.dart';
 import '../state/favorite_provider.dart';
 import '../theme/app_colors.dart';
+import '../utils/date_format.dart';
 import '../widgets/recipe_card.dart';
 import '../widgets/state_view.dart';
 import 'detail_page.dart';
@@ -79,24 +80,6 @@ class _FavoriteTile extends StatelessWidget {
   const _FavoriteTile({required this.favorite});
 
   final Favorite favorite;
-
-  static const List<String> _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agu',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
-
-  String _formatDate(DateTime date) =>
-      '${date.day} ${_months[date.month - 1]} ${date.year}';
 
   Future<void> _remove(BuildContext context) async {
     final provider = context.read<FavoriteProvider>();
@@ -173,7 +156,7 @@ class _FavoriteTile extends StatelessWidget {
                     ],
                     const SizedBox(height: 2),
                     Text(
-                      'Disimpan ${_formatDate(favorite.savedAt)}',
+                      'Disimpan ${formatDate(favorite.savedAt)}',
                       style: textTheme.bodySmall?.copyWith(
                         color: AppColors.textSecondary,
                       ),
