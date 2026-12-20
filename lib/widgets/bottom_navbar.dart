@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Bottom Navigation Bar CookingTime dengan empat menu utama:
-/// Beranda, Cari, Favorit, dan Profil. Warna aktif mengikuti tema.
+/// Beranda, Cari, Favorit, dan Profil. Warna latar mengikuti tema.
 class AppBottomNavBar extends StatelessWidget {
   const AppBottomNavBar({
     super.key,
@@ -17,10 +17,10 @@ class AppBottomNavBar extends StatelessWidget {
     const radius = BorderRadius.vertical(top: Radius.circular(24));
 
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: radius,
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
             color: Color(0x1A000000),
             blurRadius: 16,

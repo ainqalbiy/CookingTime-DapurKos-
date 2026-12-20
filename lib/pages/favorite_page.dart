@@ -142,6 +142,7 @@ class _FavoriteTile extends StatelessWidget {
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         height: 1.3,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     if (category.isNotEmpty) ...[

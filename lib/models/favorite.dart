@@ -13,6 +13,7 @@ class Favorite {
     required this.savedAt,
     required this.updatedAt,
     this.isSynced = false,
+    this.isDeleted = false,
   });
 
   /// UID pemilik (dari Firebase Authentication).
@@ -22,11 +23,14 @@ class Favorite {
   /// Waktu resep disimpan sebagai favorit.
   final DateTime savedAt;
 
-  /// Waktu perubahan terakhir (dipakai sinkronisasi).
+  /// Waktu perubahan terakhir (dipakai sinkronisasi, last-write-wins).
   final DateTime updatedAt;
 
   /// True bila perubahan terakhir sudah dikirim ke cloud.
   final bool isSynced;
+
+  /// True bila sudah dihapus pengguna (penanda untuk sinkronisasi).
+  final bool isDeleted;
 
   String get recipeId => recipe.id;
 
@@ -46,6 +50,37 @@ class Favorite {
       savedAt: DateTime.fromMillisecondsSinceEpoch(row['saved_at'] as int),
       updatedAt: DateTime.fromMillisecondsSinceEpoch(row['updated_at'] as int),
       isSynced: (row['is_synced'] as int? ?? 0) == 1,
+      isDeleted: (row['is_deleted'] as int? ?? 0) == 1,
+    );
+  }
+
+  /// Dokumen Firestore: `users/{uid}/favorites/{recipeId}`.
+  Map<String, dynamic> toJson() => {
+        'recipeId': recipeId,
+        'recipe': recipe.toJson(),
+        'savedAt': savedAt.millisecondsSinceEpoch,
+        'updatedAt': updatedAt.millisecondsSinceEpoch,
+        'deleted': isDeleted,
+      };
+
+  /// Membaca dokumen Firestore milik [userId].
+  /// Melempar [FormatException] atau [TypeError] bila dokumen rusak.
+  factory Favorite.fromJson(String userId, Map<String, dynamic> json) {
+    final recipeJson = json['recipe'];
+    if (recipeJson is! Map<String, dynamic>) {
+      throw const FormatException('Field recipe tidak valid.');
+    }
+    return Favorite(
+      userId: userId,
+      recipe: Recipe.fromJson(recipeJson),
+      savedAt: DateTime.fromMillisecondsSinceEpoch(
+        (json['savedAt'] as num).toInt(),
+      ),
+      updatedAt: DateTime.fromMillisecondsSinceEpoch(
+        (json['updatedAt'] as num).toInt(),
+      ),
+      isSynced: true,
+      isDeleted: json['deleted'] == true,
     );
   }
 }

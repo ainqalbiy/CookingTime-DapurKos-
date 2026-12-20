@@ -6,11 +6,12 @@ import 'package:http/http.dart' as http;
 
 import '../models/recipe.dart';
 import '../models/recipe_category.dart';
+import '../models/recipe_feedback.dart';
 
-/// Jenis kesalahan saat memanggil API resep.
+/// Jenis kesalahan saat memanggil API.
 enum RecipeErrorKind { timeout, network, server, parse }
 
-/// Kesalahan API resep. [message] berisi keterangan teknis untuk log;
+/// Kesalahan API. [message] berisi keterangan teknis untuk log;
 /// pesan untuk pengguna ditentukan oleh StateView berdasarkan [kind].
 class RecipeApiException implements Exception {
   const RecipeApiException(this.kind, this.message);
@@ -22,8 +23,8 @@ class RecipeApiException implements Exception {
   String toString() => 'RecipeApiException($kind): $message';
 }
 
-/// Klien REST untuk TheMealDB (khusus request GET). Operasi tulis API
-/// ditambahkan pada Tahap 8.
+/// Klien REST: TheMealDB untuk resep (GET) dan JSONPlaceholder sebagai API
+/// simulasi untuk operasi tulis (POST masukan).
 class RecipeService {
   RecipeService({
     http.Client? client,
@@ -33,10 +34,18 @@ class RecipeService {
   /// Kunci uji "1" untuk pengembangan (tanpa pendaftaran).
   static const String _baseUrl = 'https://www.themealdb.com/api/json/v1/1';
 
+  /// API simulasi: menerima POST dan membalas 201, tetapi tidak menyimpan.
+  static const String _feedbackUrl =
+      'https://jsonplaceholder.typicode.com/posts';
+
   final http.Client _client;
 
   /// Batas waktu tiap permintaan.
   final Duration timeout;
+
+  // ---------------------------------------------------------------------
+  // GET: TheMealDB
+  // ---------------------------------------------------------------------
 
   /// Mencari resep berdasarkan nama (data lengkap).
   Future<List<Recipe>> searchByName(String name) async {
@@ -75,6 +84,33 @@ class RecipeService {
         .toList();
   }
 
+  // ---------------------------------------------------------------------
+  // POST: API simulasi
+  // ---------------------------------------------------------------------
+
+  /// Mengirim masukan pengguna (request tulis). Mengembalikan tanda terima
+  /// dari server.
+  Future<FeedbackReceipt> submitFeedback(RecipeFeedback feedback) async {
+    final uri = Uri.parse(_feedbackUrl);
+    final json = await _requestJson(
+      uri,
+      () => _client.post(
+        uri,
+        headers: {
+          'Content-Type': 'application/json; charset=UTF-8',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode(feedback.toJson()),
+      ),
+      okStatus: const {200, 201},
+    );
+    return FeedbackReceipt.fromJson(json);
+  }
+
+  // ---------------------------------------------------------------------
+  // Internal
+  // ---------------------------------------------------------------------
+
   List<Recipe> _parseMeals(
     Map<String, dynamic> json, {
     String? fallbackCategory,
@@ -91,15 +127,25 @@ class RecipeService {
   Future<Map<String, dynamic>> _getJson(
     String path, [
     Map<String, String>? query,
-  ]) async {
+  ]) {
     final uri = Uri.parse('$_baseUrl/$path').replace(queryParameters: query);
+    return _requestJson(
+      uri,
+      () => _client.get(uri, headers: {'Accept': 'application/json'}),
+    );
+  }
 
+  /// Menjalankan permintaan dengan batas waktu dan mengubah semua kegagalan
+  /// menjadi [RecipeApiException].
+  Future<Map<String, dynamic>> _requestJson(
+    Uri uri,
+    Future<http.Response> Function() send, {
+    Set<int> okStatus = const {200},
+  }) async {
     try {
-      final response = await _client
-          .get(uri, headers: {'Accept': 'application/json'})
-          .timeout(timeout);
+      final response = await send().timeout(timeout);
 
-      if (response.statusCode != 200) {
+      if (!okStatus.contains(response.statusCode)) {
         throw RecipeApiException(
           RecipeErrorKind.server,
           'Server membalas kode ${response.statusCode} untuk $uri',

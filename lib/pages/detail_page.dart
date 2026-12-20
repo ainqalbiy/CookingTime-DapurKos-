@@ -61,9 +61,9 @@ class DetailPage extends StatelessWidget {
                   24,
                   32 + media.padding.bottom,
                 ),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(32),
                   ),
                 ),

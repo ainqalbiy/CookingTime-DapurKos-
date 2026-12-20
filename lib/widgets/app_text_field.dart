@@ -63,6 +63,7 @@ class _AppTextFieldState extends State<AppTextField> {
       maxLength: widget.maxLength,
       obscureText: widget.isPassword && _obscure,
       validator: widget.validator,
+      style: const TextStyle(color: AppColors.textPrimary),
       onFieldSubmitted: widget.onSubmitted,
       decoration: InputDecoration(
         hintText: widget.label,

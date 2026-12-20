@@ -144,6 +144,7 @@ class _SearchField extends StatelessWidget {
           return TextField(
             controller: controller,
             textInputAction: TextInputAction.search,
+            style: const TextStyle(color: AppColors.textPrimary),
             onChanged: onChanged,
             onSubmitted: onSubmitted,
             decoration: InputDecoration(
@@ -245,6 +246,7 @@ class _HistoryChip extends StatelessWidget {
                   label,
                   style: const TextStyle(
                     fontSize: 13,
+                    color: AppColors.textPrimary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -457,7 +459,11 @@ class _OfflineBanner extends StatelessWidget {
             child: Text(
               'Tidak ada koneksi. Menampilkan hasil pencarian terakhir'
               '${_description()}.',
-              style: const TextStyle(fontSize: 12, height: 1.4),
+              style: const TextStyle(
+                fontSize: 12,
+                height: 1.4,
+                color: AppColors.textPrimary,
+              ),
             ),
           ),
         ],

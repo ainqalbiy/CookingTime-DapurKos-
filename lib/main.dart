@@ -1,3 +1,4 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -5,13 +6,17 @@ import 'package:provider/provider.dart';
 import 'auth_gate.dart';
 import 'firebase_options.dart';
 import 'services/firebase_service.dart';
+import 'services/firestore_service.dart';
 import 'services/recipe_service.dart';
 import 'services/repository.dart';
 import 'state/auth_provider.dart';
 import 'state/favorite_provider.dart';
+import 'state/feedback_provider.dart';
 import 'state/navigation_provider.dart';
 import 'state/notes_provider.dart';
 import 'state/recipe_provider.dart';
+import 'state/sync_provider.dart';
+import 'state/theme_provider.dart';
 import 'storage/database_helper.dart';
 import 'storage/preferences_helper.dart';
 import 'theme/app_theme.dart';
@@ -21,17 +26,36 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  runApp(const CookingTimeApp());
+
+  // Tema dibaca sebelum tampilan pertama agar layar tidak berkedip.
+  final preferences = PreferencesHelper();
+  final themeName = await preferences.getThemeName();
+
+  runApp(
+    CookingTimeApp(
+      preferences: preferences,
+      initialThemeMode: ThemeProvider.modeFromName(themeName),
+    ),
+  );
 }
 
 class CookingTimeApp extends StatelessWidget {
-  const CookingTimeApp({super.key});
+  const CookingTimeApp({
+    super.key,
+    required this.preferences,
+    required this.initialThemeMode,
+  });
+
+  final PreferencesHelper preferences;
+  final ThemeMode initialThemeMode;
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         Provider<AppFirebaseService>(create: (_) => AppFirebaseService()),
+        Provider<AppFirestoreService>(create: (_) => AppFirestoreService()),
+        Provider<Connectivity>(create: (_) => Connectivity()),
         ChangeNotifierProvider<AuthProvider>(
           create: (context) =>
               AuthProvider(context.read<AppFirebaseService>()),
@@ -44,13 +68,21 @@ class CookingTimeApp extends StatelessWidget {
           create: (_) => DatabaseHelper(),
           dispose: (_, database) => database.close(),
         ),
-        Provider<PreferencesHelper>(create: (_) => PreferencesHelper()),
+        Provider<PreferencesHelper>.value(value: preferences),
         Provider<Repository>(
           create: (context) => Repository(
             context.read<DatabaseHelper>(),
             context.read<RecipeService>(),
+            firestore: context.read<AppFirestoreService>(),
+            connectivity: context.read<Connectivity>(),
           ),
           dispose: (_, repository) => repository.dispose(),
+        ),
+        ChangeNotifierProvider<ThemeProvider>(
+          create: (_) => ThemeProvider(
+            preferences,
+            initialMode: initialThemeMode,
+          ),
         ),
         ChangeNotifierProvider<RecipeProvider>(
           create: (context) => RecipeProvider(
@@ -59,7 +91,10 @@ class CookingTimeApp extends StatelessWidget {
             context.read<PreferencesHelper>(),
           ),
         ),
-        // Favorit dan catatan mengikuti akun yang sedang login.
+        ChangeNotifierProvider<FeedbackProvider>(
+          create: (context) => FeedbackProvider(context.read<RecipeService>()),
+        ),
+        // Favorit, catatan, dan sinkronisasi mengikuti akun yang sedang login.
         ChangeNotifierProxyProvider<AuthProvider, FavoriteProvider>(
           create: (context) => FavoriteProvider(context.read<Repository>())
             ..updateUser(context.read<AuthProvider>().uid),
@@ -79,17 +114,36 @@ class CookingTimeApp extends StatelessWidget {
             return provider;
           },
         ),
+        // lazy: false agar sinkronisasi mulai tepat setelah login, bukan
+        // saat halaman Profil pertama kali dibuka.
+        ChangeNotifierProxyProvider<AuthProvider, SyncProvider>(
+          lazy: false,
+          create: (context) => SyncProvider(context.read<Repository>())
+            ..updateUser(context.read<AuthProvider>().uid),
+          update: (context, auth, sync) {
+            final provider = sync ?? SyncProvider(context.read<Repository>());
+            provider.updateUser(auth.uid);
+            return provider;
+          },
+        ),
         ChangeNotifierProvider<NavigationProvider>(
           create: (_) => NavigationProvider(),
         ),
       ],
-      child: MaterialApp(
-        title: 'CookingTime',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: ThemeMode.light,
-        home: const AuthGate(),
+      // Hanya themeMode yang diamati, sehingga MaterialApp tidak dibangun
+      // ulang oleh perubahan state lain.
+      child: Selector<ThemeProvider, ThemeMode>(
+        selector: (context, theme) => theme.themeMode,
+        builder: (context, themeMode, child) {
+          return MaterialApp(
+            title: 'CookingTime',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: themeMode,
+            home: const AuthGate(),
+          );
+        },
       ),
     );
   }

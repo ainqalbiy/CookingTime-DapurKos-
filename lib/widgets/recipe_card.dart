@@ -116,6 +116,7 @@ class RecipeCard extends StatelessWidget {
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       height: 1.3,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                 ),

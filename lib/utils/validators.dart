@@ -6,6 +6,10 @@ class Validators {
   /// Panjang maksimal catatan modifikasi.
   static const int maxNoteLength = 1000;
 
+  /// Batas panjang pesan masukan.
+  static const int minFeedbackLength = 10;
+  static const int maxFeedbackLength = 500;
+
   static final RegExp _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
   static String? name(String? value) {
@@ -41,6 +45,18 @@ class Validators {
     if (text.isEmpty) return 'Catatan tidak boleh kosong';
     if (text.length > maxNoteLength) {
       return 'Catatan maksimal $maxNoteLength karakter';
+    }
+    return null;
+  }
+
+  static String? feedbackMessage(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return 'Masukan tidak boleh kosong';
+    if (text.length < minFeedbackLength) {
+      return 'Masukan minimal $minFeedbackLength karakter';
+    }
+    if (text.length > maxFeedbackLength) {
+      return 'Masukan maksimal $maxFeedbackLength karakter';
     }
     return null;
   }

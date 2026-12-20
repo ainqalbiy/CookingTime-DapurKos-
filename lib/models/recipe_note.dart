@@ -9,6 +9,7 @@ class RecipeNote {
     required this.createdAt,
     required this.updatedAt,
     this.isSynced = false,
+    this.isDeleted = false,
   });
 
   /// Id unik (UUID). Dipakai juga sebagai id dokumen di cloud.
@@ -27,6 +28,9 @@ class RecipeNote {
   /// True bila perubahan terakhir sudah dikirim ke cloud.
   final bool isSynced;
 
+  /// True bila sudah dihapus pengguna (penanda untuk sinkronisasi).
+  final bool isDeleted;
+
   /// True bila catatan pernah diubah setelah dibuat.
   bool get wasEdited => updatedAt.difference(createdAt).inSeconds >= 1;
 
@@ -42,6 +46,38 @@ class RecipeNote {
       createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at'] as int),
       updatedAt: DateTime.fromMillisecondsSinceEpoch(row['updated_at'] as int),
       isSynced: (row['is_synced'] as int? ?? 0) == 1,
+      isDeleted: (row['is_deleted'] as int? ?? 0) == 1,
+    );
+  }
+
+  /// Dokumen Firestore: `users/{uid}/notes/{id}`.
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'recipeId': recipeId,
+        'recipeName': recipeName,
+        'content': content,
+        'createdAt': createdAt.millisecondsSinceEpoch,
+        'updatedAt': updatedAt.millisecondsSinceEpoch,
+        'deleted': isDeleted,
+      };
+
+  /// Membaca dokumen Firestore milik [userId].
+  /// Melempar [TypeError] bila dokumen rusak.
+  factory RecipeNote.fromJson(String userId, Map<String, dynamic> json) {
+    return RecipeNote(
+      id: json['id'] as String,
+      userId: userId,
+      recipeId: json['recipeId'] as String,
+      recipeName: json['recipeName'] as String,
+      content: json['content'] as String,
+      createdAt: DateTime.fromMillisecondsSinceEpoch(
+        (json['createdAt'] as num).toInt(),
+      ),
+      updatedAt: DateTime.fromMillisecondsSinceEpoch(
+        (json['updatedAt'] as num).toInt(),
+      ),
+      isSynced: true,
+      isDeleted: json['deleted'] == true,
     );
   }
 }

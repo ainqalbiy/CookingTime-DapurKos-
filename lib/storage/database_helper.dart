@@ -8,6 +8,18 @@ import '../models/recipe.dart';
 import '../models/recipe_note.dart';
 import '../models/recipe_search_result.dart';
 
+/// Hasil penerapan satu dokumen dari cloud ke database lokal.
+enum RemoteApplyResult {
+  /// Tidak ada perubahan lokal.
+  ignored,
+
+  /// Data lokal diperbarui dari cloud (tampilan perlu dimuat ulang).
+  applied,
+
+  /// Data lokal lebih baru dari cloud (perlu dikirim ke cloud).
+  localNewer,
+}
+
 /// Pengelola database SQLite lokal CookingTime.
 ///
 /// Versi 1: tabel `recipe_cache`.
@@ -205,18 +217,7 @@ class DatabaseHelper {
       whereArgs: [userId],
       orderBy: 'saved_at DESC',
     );
-
-    final favorites = <Favorite>[];
-    for (final row in rows) {
-      try {
-        favorites.add(Favorite.fromMap(row));
-      } on FormatException {
-        continue;
-      } on TypeError {
-        continue;
-      }
-    }
-    return favorites;
+    return _parseFavorites(rows);
   }
 
   /// Menyimpan [recipe] sebagai favorit [userId]. Bila sebelumnya sudah
@@ -272,6 +273,123 @@ class DatabaseHelper {
   }
 
   // ---------------------------------------------------------------------
+  // Favorit: sinkronisasi
+  // ---------------------------------------------------------------------
+
+  /// Favorit yang belum dikirim ke cloud (termasuk yang sudah dihapus).
+  Future<List<Favorite>> getPendingFavorites(String userId) async {
+    final db = await _db;
+    final rows = await db.query(
+      favoritesTable,
+      where: 'user_id = ? AND is_synced = 0',
+      whereArgs: [userId],
+    );
+    return _parseFavorites(rows);
+  }
+
+  /// Menandai favorit sudah terkirim, hanya bila barisnya tidak berubah
+  /// sejak dikirim (updated_at sama).
+  Future<void> markFavoriteSynced(
+    String userId,
+    String recipeId,
+    int updatedAt,
+  ) async {
+    final db = await _db;
+    await db.update(
+      favoritesTable,
+      {'is_synced': 1},
+      where: 'user_id = ? AND recipe_id = ? AND updated_at = ?',
+      whereArgs: [userId, recipeId, updatedAt],
+    );
+  }
+
+  /// Menerapkan dokumen favorit dari cloud dengan aturan last-write-wins.
+  Future<RemoteApplyResult> applyRemoteFavorite(Favorite remote) async {
+    final db = await _db;
+    return db.transaction<RemoteApplyResult>((txn) async {
+      final rows = await txn.query(
+        favoritesTable,
+        where: 'user_id = ? AND recipe_id = ?',
+        whereArgs: [remote.userId, remote.recipeId],
+        limit: 1,
+      );
+      final remoteUpdated = remote.updatedAt.millisecondsSinceEpoch;
+
+      if (rows.isEmpty) {
+        // Penanda hapus untuk data yang tidak ada di sini: abaikan.
+        if (remote.isDeleted) return RemoteApplyResult.ignored;
+        await txn.insert(
+          favoritesTable,
+          _favoriteValues(remote),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+        return RemoteApplyResult.applied;
+      }
+
+      final localUpdated = rows.first['updated_at'] as int;
+      final localSynced = (rows.first['is_synced'] as int? ?? 0) == 1;
+      final where = 'user_id = ? AND recipe_id = ?';
+      final whereArgs = [remote.userId, remote.recipeId];
+
+      if (remoteUpdated > localUpdated) {
+        await txn.update(
+          favoritesTable,
+          _favoriteValues(remote),
+          where: where,
+          whereArgs: whereArgs,
+        );
+        return RemoteApplyResult.applied;
+      }
+      if (remoteUpdated == localUpdated) {
+        if (!localSynced) {
+          await txn.update(
+            favoritesTable,
+            {'is_synced': 1},
+            where: where,
+            whereArgs: whereArgs,
+          );
+        }
+        return RemoteApplyResult.ignored;
+      }
+
+      // Data lokal lebih baru: pastikan ditandai belum terkirim.
+      if (localSynced) {
+        await txn.update(
+          favoritesTable,
+          {'is_synced': 0},
+          where: where,
+          whereArgs: whereArgs,
+        );
+      }
+      return RemoteApplyResult.localNewer;
+    });
+  }
+
+  List<Favorite> _parseFavorites(List<Map<String, Object?>> rows) {
+    final favorites = <Favorite>[];
+    for (final row in rows) {
+      try {
+        favorites.add(Favorite.fromMap(row));
+      } on FormatException {
+        continue;
+      } on TypeError {
+        continue;
+      }
+    }
+    return favorites;
+  }
+
+  Map<String, Object?> _favoriteValues(Favorite favorite) => {
+        'user_id': favorite.userId,
+        'recipe_id': favorite.recipeId,
+        'recipe_json': jsonEncode(favorite.recipe.toJson()),
+        'saved_at': favorite.savedAt.millisecondsSinceEpoch,
+        'updated_at': favorite.updatedAt.millisecondsSinceEpoch,
+        'is_synced': 1,
+        'is_deleted': favorite.isDeleted ? 1 : 0,
+      };
+
+  // ---------------------------------------------------------------------
   // Catatan
   // ---------------------------------------------------------------------
 
@@ -287,16 +405,7 @@ class DatabaseHelper {
       whereArgs: recipeId == null ? [userId] : [userId, recipeId],
       orderBy: 'created_at DESC',
     );
-
-    final notes = <RecipeNote>[];
-    for (final row in rows) {
-      try {
-        notes.add(RecipeNote.fromMap(row));
-      } on TypeError {
-        continue;
-      }
-    }
-    return notes;
+    return _parseNotes(rows);
   }
 
   /// Menyimpan catatan baru.
@@ -352,6 +461,144 @@ class DatabaseHelper {
       where: 'id = ? AND user_id = ?',
       whereArgs: [noteId, userId],
     );
+  }
+
+  // ---------------------------------------------------------------------
+  // Catatan: sinkronisasi
+  // ---------------------------------------------------------------------
+
+  /// Catatan yang belum dikirim ke cloud (termasuk yang sudah dihapus).
+  Future<List<RecipeNote>> getPendingNotes(String userId) async {
+    final db = await _db;
+    final rows = await db.query(
+      notesTable,
+      where: 'user_id = ? AND is_synced = 0',
+      whereArgs: [userId],
+    );
+    return _parseNotes(rows);
+  }
+
+  /// Menandai catatan sudah terkirim, hanya bila barisnya tidak berubah
+  /// sejak dikirim (updated_at sama).
+  Future<void> markNoteSynced(
+    String userId,
+    String noteId,
+    int updatedAt,
+  ) async {
+    final db = await _db;
+    await db.update(
+      notesTable,
+      {'is_synced': 1},
+      where: 'id = ? AND user_id = ? AND updated_at = ?',
+      whereArgs: [noteId, userId, updatedAt],
+    );
+  }
+
+  /// Menerapkan dokumen catatan dari cloud dengan aturan last-write-wins.
+  Future<RemoteApplyResult> applyRemoteNote(RecipeNote remote) async {
+    final db = await _db;
+    return db.transaction<RemoteApplyResult>((txn) async {
+      final rows = await txn.query(
+        notesTable,
+        where: 'id = ? AND user_id = ?',
+        whereArgs: [remote.id, remote.userId],
+        limit: 1,
+      );
+      final remoteUpdated = remote.updatedAt.millisecondsSinceEpoch;
+
+      if (rows.isEmpty) {
+        if (remote.isDeleted) return RemoteApplyResult.ignored;
+        await txn.insert(
+          notesTable,
+          _noteValues(remote),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+        return RemoteApplyResult.applied;
+      }
+
+      final localUpdated = rows.first['updated_at'] as int;
+      final localSynced = (rows.first['is_synced'] as int? ?? 0) == 1;
+      final where = 'id = ? AND user_id = ?';
+      final whereArgs = [remote.id, remote.userId];
+
+      if (remoteUpdated > localUpdated) {
+        await txn.update(
+          notesTable,
+          _noteValues(remote),
+          where: where,
+          whereArgs: whereArgs,
+        );
+        return RemoteApplyResult.applied;
+      }
+      if (remoteUpdated == localUpdated) {
+        if (!localSynced) {
+          await txn.update(
+            notesTable,
+            {'is_synced': 1},
+            where: where,
+            whereArgs: whereArgs,
+          );
+        }
+        return RemoteApplyResult.ignored;
+      }
+
+      if (localSynced) {
+        await txn.update(
+          notesTable,
+          {'is_synced': 0},
+          where: where,
+          whereArgs: whereArgs,
+        );
+      }
+      return RemoteApplyResult.localNewer;
+    });
+  }
+
+  List<RecipeNote> _parseNotes(List<Map<String, Object?>> rows) {
+    final notes = <RecipeNote>[];
+    for (final row in rows) {
+      try {
+        notes.add(RecipeNote.fromMap(row));
+      } on TypeError {
+        continue;
+      }
+    }
+    return notes;
+  }
+
+  Map<String, Object?> _noteValues(RecipeNote note) => {
+        'id': note.id,
+        'user_id': note.userId,
+        'recipe_id': note.recipeId,
+        'recipe_name': note.recipeName,
+        'content': note.content,
+        'created_at': note.createdAt.millisecondsSinceEpoch,
+        'updated_at': note.updatedAt.millisecondsSinceEpoch,
+        'is_synced': 1,
+        'is_deleted': note.isDeleted ? 1 : 0,
+      };
+
+  // ---------------------------------------------------------------------
+  // Sinkronisasi: ringkasan
+  // ---------------------------------------------------------------------
+
+  /// Jumlah perubahan milik [userId] yang belum dikirim ke cloud.
+  Future<int> countPending(String userId) async {
+    final db = await _db;
+    final favorites = Sqflite.firstIntValue(
+      await db.rawQuery(
+        'SELECT COUNT(*) FROM $favoritesTable '
+        'WHERE user_id = ? AND is_synced = 0',
+        [userId],
+      ),
+    );
+    final notes = Sqflite.firstIntValue(
+      await db.rawQuery(
+        'SELECT COUNT(*) FROM $notesTable WHERE user_id = ? AND is_synced = 0',
+        [userId],
+      ),
+    );
+    return (favorites ?? 0) + (notes ?? 0);
   }
 
   /// Menutup database (dipanggil saat aplikasi berakhir).

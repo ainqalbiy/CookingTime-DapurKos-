@@ -200,6 +200,7 @@ class _RecipeStrip extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 14,
+                    color: AppColors.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -254,7 +255,10 @@ class _NoteCard extends StatelessWidget {
               padding: const EdgeInsets.only(right: 8),
               child: Text(
                 note.content,
-                style: textTheme.bodyMedium?.copyWith(height: 1.5),
+                style: textTheme.bodyMedium?.copyWith(
+                  height: 1.5,
+                  color: AppColors.textPrimary,
+                ),
               ),
             ),
             const SizedBox(height: 10),
@@ -372,6 +376,7 @@ class _NoteEditorSheetState extends State<_NoteEditorSheet> {
               Text(
                 widget.title,
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: AppColors.textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
               ),
@@ -383,6 +388,7 @@ class _NoteEditorSheetState extends State<_NoteEditorSheet> {
                 maxLines: 8,
                 maxLength: Validators.maxNoteLength,
                 textCapitalization: TextCapitalization.sentences,
+                style: const TextStyle(color: AppColors.textPrimary),
                 validator: Validators.note,
                 decoration: InputDecoration(
                   hintText: 'Tulis modifikasimu, mis. gula dikurangi jadi '
