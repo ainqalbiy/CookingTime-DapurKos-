@@ -1,5 +1,6 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -7,6 +8,7 @@ import 'auth_gate.dart';
 import 'firebase_options.dart';
 import 'services/firebase_service.dart';
 import 'services/firestore_service.dart';
+import 'services/messaging_service.dart';
 import 'services/recipe_service.dart';
 import 'services/repository.dart';
 import 'state/auth_provider.dart';
@@ -14,18 +16,23 @@ import 'state/favorite_provider.dart';
 import 'state/feedback_provider.dart';
 import 'state/navigation_provider.dart';
 import 'state/notes_provider.dart';
+import 'state/notification_provider.dart';
 import 'state/recipe_provider.dart';
 import 'state/sync_provider.dart';
 import 'state/theme_provider.dart';
 import 'storage/database_helper.dart';
 import 'storage/preferences_helper.dart';
 import 'theme/app_theme.dart';
+import 'widgets/notification_banner.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  // Penangan pesan saat aplikasi di latar belakang atau tertutup.
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
   // Tema dibaca sebelum tampilan pertama agar layar tidak berkedip.
   final preferences = PreferencesHelper();
@@ -55,6 +62,7 @@ class CookingTimeApp extends StatelessWidget {
       providers: [
         Provider<AppFirebaseService>(create: (_) => AppFirebaseService()),
         Provider<AppFirestoreService>(create: (_) => AppFirestoreService()),
+        Provider<AppMessagingService>(create: (_) => AppMessagingService()),
         Provider<Connectivity>(create: (_) => Connectivity()),
         ChangeNotifierProvider<AuthProvider>(
           create: (context) =>
@@ -94,7 +102,8 @@ class CookingTimeApp extends StatelessWidget {
         ChangeNotifierProvider<FeedbackProvider>(
           create: (context) => FeedbackProvider(context.read<RecipeService>()),
         ),
-        // Favorit, catatan, dan sinkronisasi mengikuti akun yang sedang login.
+        // Favorit, catatan, sinkronisasi, dan notifikasi mengikuti akun yang
+        // sedang login.
         ChangeNotifierProxyProvider<AuthProvider, FavoriteProvider>(
           create: (context) => FavoriteProvider(context.read<Repository>())
             ..updateUser(context.read<AuthProvider>().uid),
@@ -126,6 +135,23 @@ class CookingTimeApp extends StatelessWidget {
             return provider;
           },
         ),
+        // lazy: false agar pendengar pesan aktif sejak aplikasi dibuka.
+        ChangeNotifierProxyProvider<AuthProvider, NotificationProvider>(
+          lazy: false,
+          create: (context) => NotificationProvider(
+            context.read<AppMessagingService>(),
+            context.read<AppFirestoreService>(),
+          )..updateUser(context.read<AuthProvider>().uid),
+          update: (context, auth, notifications) {
+            final provider = notifications ??
+                NotificationProvider(
+                  context.read<AppMessagingService>(),
+                  context.read<AppFirestoreService>(),
+                );
+            provider.updateUser(auth.uid);
+            return provider;
+          },
+        ),
         ChangeNotifierProvider<NavigationProvider>(
           create: (_) => NavigationProvider(),
         ),
@@ -141,6 +167,10 @@ class CookingTimeApp extends StatelessWidget {
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,
             themeMode: themeMode,
+            // Banner untuk notifikasi yang masuk saat aplikasi terbuka.
+            builder: (context, child) => ForegroundNotificationBanner(
+              child: child ?? const SizedBox.shrink(),
+            ),
             home: const AuthGate(),
           );
         },

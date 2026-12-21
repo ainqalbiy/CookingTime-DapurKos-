@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../state/auth_provider.dart';
 import '../state/favorite_provider.dart';
 import '../state/navigation_provider.dart';
+import '../state/notification_provider.dart';
 import '../state/notes_provider.dart';
 import '../state/theme_provider.dart';
 import '../theme/app_colors.dart';
@@ -11,6 +12,7 @@ import '../widgets/category_item.dart';
 import '../widgets/feedback_sheet.dart';
 import '../widgets/pill_button.dart';
 import 'my_notes_page.dart';
+import 'notifications_page.dart';
 
 /// Halaman profil: informasi akun, ringkasan aktivitas, pilihan tema,
 /// masukan, kredit sumber data, dan tombol keluar.
@@ -66,6 +68,13 @@ class ProfilePage extends StatelessWidget {
             const SizedBox(height: 24),
             const _SectionLabel('Bantuan'),
             _ProfileTile(
+              icon: Icons.notifications_outlined,
+              title: 'Notifikasi',
+              subtitle: 'Izin, token perangkat, dan riwayat pesan',
+              onTap: () => NotificationsPage.open(context),
+            ),
+            const SizedBox(height: 10),
+            _ProfileTile(
               icon: Icons.feedback_outlined,
               title: 'Kirim masukan',
               subtitle: 'Ceritakan pengalamanmu memakai CookingTime',
@@ -79,7 +88,12 @@ class ProfilePage extends StatelessWidget {
               label: 'Keluar',
               icon: Icons.logout,
               backgroundColor: AppColors.sengaSengana,
-              onPressed: () => context.read<AuthProvider>().logout(),
+              onPressed: () async {
+                final auth = context.read<AuthProvider>();
+                // Lepas token perangkat dari akun ini sebelum keluar.
+                await context.read<NotificationProvider>().detachToken();
+                await auth.logout();
+              },
             ),
           ],
         ),
