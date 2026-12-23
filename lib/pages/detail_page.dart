@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/recipe.dart';
 import '../models/recipe_category.dart';
+import '../state/favorite_provider.dart';
 import '../state/recipe_provider.dart';
 import '../theme/app_colors.dart';
 import '../widgets/favorite_widgets.dart';
@@ -154,6 +155,13 @@ class _DetailBody extends StatelessWidget {
     // Resep sudah lengkap: tampilkan langsung tanpa loading.
     if (recipe.hasDetails) return _DetailContent(recipe: recipe);
 
+    // Resep favorit sudah tersimpan lengkap di SQLite: pakai itu, sehingga
+    // detailnya tetap terbuka tanpa internet.
+    final saved = context.select<FavoriteProvider, Recipe?>(
+      (p) => p.detailedRecipe(recipe.id),
+    );
+    if (saved != null) return _DetailContent(recipe: saved);
+
     final provider = context.watch<RecipeProvider>();
 
     return FutureBuilder<Recipe>(
@@ -293,7 +301,12 @@ class _InfoChip extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            // Warna tetap: latar chip selalu kuning, juga di mode gelap.
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
           ),
           Text(
             caption,

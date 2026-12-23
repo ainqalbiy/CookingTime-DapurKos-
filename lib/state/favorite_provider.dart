@@ -30,6 +30,17 @@ class FavoriteProvider extends ChangeNotifier {
 
   bool isFavorite(String recipeId) => _ids.contains(recipeId);
 
+  /// Resep lengkap yang tersimpan sebagai favorit, atau null bila resep
+  /// bukan favorit atau datanya masih ringkasan.
+  Recipe? detailedRecipe(String recipeId) {
+    for (final favorite in _favorites) {
+      if (favorite.recipeId == recipeId && favorite.recipe.hasDetails) {
+        return favorite.recipe;
+      }
+    }
+    return null;
+  }
+
   /// Mengganti pengguna aktif. Dipanggil dari ProxyProvider (saat proses
   /// build), jadi tidak memanggil notifyListeners secara langsung. Tampilan
   /// diperbarui ketika data pengguna baru tiba dari database.

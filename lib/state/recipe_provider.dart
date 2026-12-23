@@ -42,6 +42,10 @@ class RecipeProvider extends ChangeNotifier {
   // Gabungan lima kategori ("Semua").
   Future<List<Recipe>>? _feedFuture;
 
+  // Permintaan daftar yang gagal, agar bisa diulang (lihat _dropFailedFeeds).
+  final Set<String> _failedCategories = {};
+  bool _feedFailed = false;
+
   // State Home.
   String? _homeCategory;
 
@@ -68,7 +72,18 @@ class RecipeProvider extends ChangeNotifier {
   // ---------------------------------------------------------------------
 
   /// Gabungan lima kategori, berselang-seling. Dipakai juga oleh banner.
-  Future<List<Recipe>> get feedFuture => _feedFuture ??= _track(_loadFeed());
+  Future<List<Recipe>> get feedFuture => _feedFuture ??= _startFeed();
+
+  Future<List<Recipe>> _startFeed() {
+    final future = _track(_loadFeed());
+    future.then<void>(
+      (_) {},
+      onError: (Object _) {
+        _feedFailed = true;
+      },
+    );
+    return future;
+  }
 
   /// Nama asli kategori terpilih di Home, atau null untuk "Semua".
   String? get homeCategory => _homeCategory;
@@ -90,7 +105,9 @@ class RecipeProvider extends ChangeNotifier {
   /// Memuat ulang data Home (tombol "Coba lagi"). Cache dikosongkan.
   void reloadHome() {
     _feedFuture = null;
+    _feedFailed = false;
     _categoryFutures.clear();
+    _failedCategories.clear();
     notifyListeners();
   }
 
@@ -182,7 +199,21 @@ class RecipeProvider extends ChangeNotifier {
     }
   }
 
+  /// Membuang hasil gagal dari cache memori, supaya pemuatan berikutnya
+  /// benar-benar meminta ulang ke server.
+  void _dropFailedFeeds() {
+    for (final category in _failedCategories) {
+      _categoryFutures.remove(category);
+    }
+    _failedCategories.clear();
+    if (_feedFailed) {
+      _feedFuture = null;
+      _feedFailed = false;
+    }
+  }
+
   void _refreshSearch() {
+    _dropFailedFeeds();
     _searchFuture = _track(_loadSearch());
     notifyListeners();
   }
@@ -212,10 +243,16 @@ class RecipeProvider extends ChangeNotifier {
   /// Resep satu kategori (hanya id, nama, gambar, dan kategori), disimpan
   /// per kategori.
   Future<List<Recipe>> _categoryFeed(String category) {
-    return _categoryFutures.putIfAbsent(
-      category,
-      () => _track(_service.filterByCategory(category)),
-    );
+    return _categoryFutures.putIfAbsent(category, () {
+      final future = _track(_service.filterByCategory(category));
+      future.then<void>(
+        (_) {},
+        onError: (Object _) {
+          _failedCategories.add(category);
+        },
+      );
+      return future;
+    });
   }
 
   /// Mengambil kelima kategori (memakai cache), lalu menyusunnya

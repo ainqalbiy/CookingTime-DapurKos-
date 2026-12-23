@@ -11,6 +11,7 @@ import '../theme/app_colors.dart';
 import '../widgets/category_item.dart';
 import '../widgets/feedback_sheet.dart';
 import '../widgets/pill_button.dart';
+import '../widgets/sync_tile.dart';
 import 'my_notes_page.dart';
 import 'notifications_page.dart';
 
@@ -62,6 +63,8 @@ class ProfilePage extends StatelessWidget {
                   .read<NavigationProvider>()
                   .goTo(NavigationProvider.favorite),
             ),
+            const SizedBox(height: 10),
+            const SyncTile(),
             const SizedBox(height: 24),
             const _SectionLabel('Tampilan'),
             _ThemeSelector(current: themeMode),
