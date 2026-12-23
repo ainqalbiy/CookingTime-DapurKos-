@@ -1,0 +1,56 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Dokumen pengguna hanya menyimpan token FCM perangkat.
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys()
+             .hasOnly(['fcmToken', 'fcmTokenUpdatedAt', 'platform']);
+
+      // Penghapusan memakai penanda "deleted" (soft delete), sehingga
+      // operasi delete tidak diizinkan.
+      match /favorites/{recipeId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isFavorite(recipeId);
+      }
+
+      match /notes/{noteId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isNote(noteId);
+      }
+    }
+
+    function isFavorite(recipeId) {
+      let data = request.resource.data;
+      return data.keys().hasOnly(
+          ['recipeId', 'recipe', 'savedAt', 'updatedAt', 'deleted'])
+        && data.recipeId == recipeId
+        && data.recipe is map
+        && data.savedAt is int
+        && data.updatedAt is int
+        && data.deleted is bool;
+    }
+
+    function isNote(noteId) {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['id', 'recipeId', 'recipeName', 'content',
+                                  'createdAt', 'updatedAt', 'deleted'])
+        && data.id == noteId
+        && data.recipeId is string
+        && data.recipeName is string
+        && data.content is string
+        && data.content.size() > 0
+        && data.content.size() <= 1000
+        && data.createdAt is int
+        && data.updatedAt is int
+        && data.deleted is bool;
+    }
+  }
+}
