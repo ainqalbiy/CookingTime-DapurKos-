@@ -37,28 +37,57 @@ class AppBottomNavBar extends StatelessWidget {
           backgroundColor: Colors.transparent,
           items: const [
             BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined),
-              activeIcon: Icon(Icons.home),
+              icon: _NavIcon(Icons.home_outlined),
+              activeIcon: _NavIcon(Icons.home, active: true),
               label: 'Beranda',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.search),
-              activeIcon: Icon(Icons.search),
+              icon: _NavIcon(Icons.search),
+              activeIcon: _NavIcon(Icons.search, active: true),
               label: 'Cari',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.favorite_border),
-              activeIcon: Icon(Icons.favorite),
+              icon: _NavIcon(Icons.favorite_border),
+              activeIcon: _NavIcon(Icons.favorite, active: true),
               label: 'Favorit',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline),
-              activeIcon: Icon(Icons.person),
+              icon: _NavIcon(Icons.person_outline),
+              activeIcon: _NavIcon(Icons.person, active: true),
               label: 'Profil',
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Ikon menu dengan garis penanda di atasnya saat halaman aktif.
+class _NavIcon extends StatelessWidget {
+  const _NavIcon(this.icon, {this.active = false});
+
+  final IconData icon;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 22,
+          height: 3,
+          decoration: BoxDecoration(
+            color: active
+                ? Theme.of(context).colorScheme.primary
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Icon(icon),
+      ],
     );
   }
 }

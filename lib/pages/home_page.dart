@@ -8,13 +8,14 @@ import '../state/navigation_provider.dart';
 import '../state/recipe_provider.dart';
 import '../theme/app_colors.dart';
 import '../widgets/category_item.dart';
-import '../widgets/favorite_widgets.dart';
+import '../widgets/popular_recipe_card.dart';
 import '../widgets/recipe_card.dart';
 import '../widgets/state_view.dart';
 import 'detail_page.dart';
 
 /// Halaman Beranda: header Mandarin dengan sapaan dan kolom cari, banner
-/// rekomendasi, chip kategori, dan kartu resep yang digeser ke samping.
+/// rekomendasi, kategori bergambar, dan kartu resep yang digeser ke
+/// samping.
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
@@ -110,9 +111,9 @@ class _HomeHeader extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             Text(
-              'Lapar? Mau masak apa\nhari ini?',
+              'Mau Masak Apa Hari Ini?',
               style: textTheme.headlineSmall?.copyWith(
                 color: Colors.black,
                 fontWeight: FontWeight.w700,
@@ -154,11 +155,15 @@ class _SearchBar extends StatelessWidget {
               children: [
                 const Icon(Icons.search, color: AppColors.textSecondary),
                 const SizedBox(width: 12),
-                Text(
-                  'Cari resep...',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
+                Expanded(
+                  child: Text(
+                    'Cari resep favoritmu...',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                  ),
                 ),
               ],
             ),
@@ -205,10 +210,9 @@ class _FeaturedBanner extends StatelessWidget {
           }
 
           final picked = _pick(recipes);
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          return _BannerCard(
+            recipe: picked,
             onTap: () => DetailPage.open(context, picked),
-            child: _BannerCard(recipe: picked),
           );
         },
       ),
@@ -222,10 +226,10 @@ class _BannerSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 150,
+      height: 176,
       decoration: BoxDecoration(
         color: AppColors.daisyDesi,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: const Center(
         child: CircularProgressIndicator(color: AppColors.mandarin),
@@ -235,74 +239,104 @@ class _BannerSkeleton extends StatelessWidget {
 }
 
 class _BannerCard extends StatelessWidget {
-  const _BannerCard({required this.recipe});
+  const _BannerCard({required this.recipe, required this.onTap});
 
   final Recipe recipe;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final description = recipe.category.isEmpty
+        ? 'Yuk, coba masak resep ini.'
+        : 'Inspirasi ${RecipeCategory.labelFor(recipe.category)} untukmu.';
 
-    return Container(
-      height: 150,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.sengaSengana,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return Material(
+      color: AppColors.daisyDesi,
+      borderRadius: BorderRadius.circular(28),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        // Tinggi minimum, bukan tetap, agar huruf besar tidak overflow.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 176),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 14, 18),
+            child: Row(
               children: [
-                Text(
-                  'Rekomendasi hari ini',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: AppColors.daisyDesi,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  recipe.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleLarge?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    height: 1.2,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Lihat resep',
-                      style: TextStyle(
-                        color: AppColors.daisyDesi,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Rekomendasi hari ini',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: AppColors.sengaSengana,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
+                      const SizedBox(height: 6),
+                      Text(
+                        recipe.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.titleLarge?.copyWith(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 9,
+                        ),
+                        decoration: const ShapeDecoration(
+                          color: AppColors.sengaSengana,
+                          shape: StadiumBorder(),
+                        ),
+                        child: const Text(
+                          'Lihat Resep',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: ClipOval(
+                    child: RecipeImage(
+                      url: recipe.thumbnail,
+                      width: 122,
+                      height: 122,
                     ),
-                    SizedBox(width: 4),
-                    Icon(
-                      Icons.arrow_forward,
-                      size: 16,
-                      color: AppColors.daisyDesi,
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          ClipOval(
-            child: RecipeImage(url: recipe.thumbnail, width: 108, height: 108),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -319,26 +353,21 @@ class _CategorySection extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<RecipeProvider>();
 
-    return SizedBox(
-      height: 52,
-      child: FutureBuilder<List<RecipeCategory>>(
-        future: provider.categoriesFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: AppColors.mandarin,
-                ),
-              ),
-            );
-          }
-          if (snapshot.hasError) {
-            return Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+    return FutureBuilder<List<RecipeCategory>>(
+      future: provider.categoriesFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const SizedBox(
+            height: 92,
+            child: Center(
+              child: CircularProgressIndicator(color: AppColors.mandarin),
+            ),
+          );
+        }
+        if (snapshot.hasError) {
+          return Center(
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 const Text('Kategori gagal dimuat'),
                 TextButton(
@@ -346,33 +375,36 @@ class _CategorySection extends StatelessWidget {
                   child: const Text('Coba lagi'),
                 ),
               ],
-            );
-          }
+            ),
+          );
+        }
 
-          final categories = snapshot.data ?? const <RecipeCategory>[];
-          return ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+        final categories = snapshot.data ?? const <RecipeCategory>[];
+        // Tinggi mengikuti isi, sehingga aman saat ukuran huruf diperbesar.
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CategoryItem(
+              HomeCategoryItem(
                 label: 'Semua',
                 icon: categoryIcon(null),
                 selected: provider.homeCategory == null,
                 onTap: () => provider.selectHomeCategory(null),
               ),
-              for (final category in categories) ...[
-                const SizedBox(width: 10),
-                CategoryItem(
+              for (final category in categories)
+                HomeCategoryItem(
                   label: category.label,
                   icon: categoryIcon(category.name),
+                  imageUrl: category.thumbnail,
                   selected: provider.homeCategory == category.name,
                   onTap: () => provider.selectHomeCategory(category.name),
                 ),
-              ],
             ],
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -405,7 +437,8 @@ class _RecipeSection extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: 250,
+          // Tinggi ikut bertambah bila ukuran huruf sistem diperbesar.
+          height: 190 + MediaQuery.textScalerOf(context).scale(110),
           child: FutureBuilder<List<Recipe>>(
             future: provider.homeFuture,
             builder: (context, snapshot) {
@@ -437,9 +470,8 @@ class _RecipeSection extends StatelessWidget {
                     const SizedBox(width: 14),
                 itemBuilder: (context, index) {
                   final recipe = recipes[index];
-                  return FavoriteRecipeCard(
+                  return PopularRecipeCard(
                     recipe: recipe,
-                    width: 168,
                     onTap: () => DetailPage.open(context, recipe),
                   );
                 },
