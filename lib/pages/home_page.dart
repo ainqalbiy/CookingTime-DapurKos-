@@ -435,10 +435,10 @@ class _RecipeSection extends StatelessWidget {
                 ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         SizedBox(
-          // Tinggi ikut bertambah bila ukuran huruf sistem diperbesar.
-          height: 190 + MediaQuery.textScalerOf(context).scale(110),
+          // Ruang tambahan untuk bayangan kartu.
+          height: PopularRecipeCard.heightFor(context) + 20,
           child: FutureBuilder<List<Recipe>>(
             future: provider.homeFuture,
             builder: (context, snapshot) {
@@ -461,13 +461,10 @@ class _RecipeSection extends StatelessWidget {
 
               return ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 6,
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
                 itemCount: recipes.length,
                 separatorBuilder: (context, index) =>
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 18),
                 itemBuilder: (context, index) {
                   final recipe = recipes[index];
                   return PopularRecipeCard(
