@@ -10,7 +10,7 @@ import 'package:cookingtime/storage/database_helper.dart';
 import 'package:cookingtime/storage/preferences_helper.dart';
 import 'package:cookingtime/theme/app_theme.dart';
 import 'package:cookingtime/widgets/pill_button.dart';
-import 'package:cookingtime/widgets/recipe_card.dart';
+import 'package:cookingtime/widgets/popular_recipe_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -83,7 +83,7 @@ void main() {
     await tapVisible(
       tester,
       find.descendant(
-        of: find.byType(RecipeCard),
+        of: find.byType(PopularRecipeCard),
         matching: find.byIcon(Icons.favorite_border),
       ),
     );
