@@ -70,64 +70,78 @@ class _WelcomePageState extends State<WelcomePage> {
 
     return Scaffold(
       backgroundColor: AppColors.vanillaCream,
-      body: Column(
-        children: [
-          const Expanded(
-            child: Center(child: CookingTimeLogo(size: 96)),
-          ),
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.fromLTRB(24, 36, 24, 28 + bottomInset),
-            decoration: const BoxDecoration(
-              color: AppColors.mandarin,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Selamat datang di CookingTime!',
-                  style: textTheme.headlineSmall?.copyWith(
-                    color: Colors.black,
-                    fontWeight: FontWeight.w700,
+      // Dapat digulir pada layar pendek (mis. posisi mendatar) agar tidak
+      // overflow; pada layar biasa tampilannya tetap sama.
+      body: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: IntrinsicHeight(
+              child: Column(
+                children: [
+                  const Expanded(
+                    child: Center(child: CookingTimeLogo(size: 96)),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Temukan resep lezat, jelajahi cita rasa baru, dan jadikan '
-                  'setiap momen memasak lebih istimewa.',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: Colors.black,
-                    height: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 28),
-                Row(
-                  children: [
-                    Expanded(
-                      child: PillButton(
-                        label: 'Masuk',
-                        backgroundColor: AppColors.sengaSengana,
-                        foregroundColor: Colors.white,
-                        onPressed: () => _open(const LoginPage()),
+                  Container(
+                    width: double.infinity,
+                    padding:
+                        EdgeInsets.fromLTRB(24, 36, 24, 28 + bottomInset),
+                    decoration: const BoxDecoration(
+                      color: AppColors.mandarin,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(40),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: PillButton(
-                        label: 'Daftar',
-                        backgroundColor: AppColors.vanillaCream,
-                        foregroundColor: AppColors.sengaSengana,
-                        onPressed: () => _open(const RegisterPage()),
-                      ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Selamat datang di CookingTime!',
+                          style: textTheme.headlineSmall?.copyWith(
+                            color: Colors.black,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Temukan resep lezat, jelajahi cita rasa baru, '
+                          'dan jadikan setiap momen memasak lebih istimewa.',
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: Colors.black,
+                            height: 1.5,
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: PillButton(
+                                label: 'Masuk',
+                                backgroundColor: AppColors.sengaSengana,
+                                foregroundColor: Colors.white,
+                                onPressed: () => _open(const LoginPage()),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: PillButton(
+                                label: 'Daftar',
+                                backgroundColor: AppColors.vanillaCream,
+                                foregroundColor: AppColors.sengaSengana,
+                                onPressed: () => _open(const RegisterPage()),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
