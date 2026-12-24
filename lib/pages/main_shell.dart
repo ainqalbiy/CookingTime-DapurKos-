@@ -60,10 +60,14 @@ class _MainShellState extends State<MainShell> {
               _visited.contains(i) ? _tabs[i] : const SizedBox.shrink(),
           ],
         ),
-        bottomNavigationBar: AppBottomNavBar(
-          currentIndex: index,
-          onTap: context.read<NavigationProvider>().goTo,
-        ),
+        // Halaman Cari memakai sidebar sendiri dan tombol kembali, sehingga
+        // Bottom Navigation Bar disembunyikan hanya di tab itu.
+        bottomNavigationBar: index == NavigationProvider.search
+            ? null
+            : AppBottomNavBar(
+                currentIndex: index,
+                onTap: context.read<NavigationProvider>().goTo,
+              ),
       ),
     );
   }
