@@ -5,12 +5,10 @@ Katalog resep hemat untuk mahasiswa kos. Pengguna dapat mencari resep, melihat b
 ## Anggota dan pembagian tugas
 
 | Nama | NIM | Tugas |
-|------|-----|-------|
-| A.Rafa Muhammad Islah | 241011016 | [isi] |
-| [isi] | [isi] | [isi] |
-| [isi] | [isi] | [isi] |
-
-Kelas IK24C, Program Studi Ilmu Komputer, Institut Teknologi Bacharuddin Jusuf Habibie.
+|---|---|---|
+| Aprilianti Saputri | 241011005 | Unit, widget, dan integration test; desain ulang beranda, kartu resep, kategori, dan halaman cari; revisi notifikasi, profil, dan cari; laporan akhir dan SRS |
+| Fuji Aprian M | 241011017 | Konfigurasi rilis, ikon, splash, Security Rules, panduan pengujian; desain ulang beranda, detail resep, dan profil; laporan akhir dan SRS |
+| Nurul A’inun Qalbiy H | 241011022 | Inisialisasi proyek, tema, autentikasi, navigasi; API TheMealDB dan provider; pencarian dan cache SQLite; favorit dan catatan; sinkronisasi Firestore; FCM; laporan akhir dan SRS |
 
 ## Fitur
 
@@ -98,7 +96,7 @@ docs/
 
 ## Penggunaan alat bantu AI
 
-Sebagian kode (sampai tahap 11 pengembangan) dibuat dengan bantuan asisten AI lain: [isi nama alat]. Claude (Anthropic) dipakai untuk audit kode, perbaikan bug, penulisan test, konfigurasi rilis, desain ulang tampilan, dan penyusunan dokumen.
+Sebagian kode (sampai tahap 11 pengembangan) dibuat dengan bantuan asisten AI lain. Claude (Anthropic) dipakai untuk audit kode, perbaikan bug, penulisan test, konfigurasi rilis, desain ulang tampilan, dan penyusunan dokumen.
 
 ## Sumber data
 
