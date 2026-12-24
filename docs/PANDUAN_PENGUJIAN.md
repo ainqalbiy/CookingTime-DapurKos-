@@ -29,7 +29,7 @@ Data untuk nomor 5 (pakai `n1` yang belum ada): `id` = "n1", `recipeId` = "1",
 
 ## B. FCM (tiga kondisi)
 
-Di aplikasi: Profil, Notifikasi, izinkan notifikasi, **Salin token**.
+Jalankan `flutter run`, login, izinkan notifikasi, lalu salin teks setelah `Token FCM:` di terminal (hanya tercetak pada mode debug).
 Di Console: Messaging, buat notifikasi, **Send test message**, tempel token.
 
 | Kondisi | Cara | Hasil yang diharapkan |

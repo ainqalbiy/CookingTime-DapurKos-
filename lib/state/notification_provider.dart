@@ -76,6 +76,8 @@ class NotificationProvider extends ChangeNotifier {
       if (_userId != userId) return;
       _token = token;
       _notify();
+      // Hanya untuk pengujian FCM: tampil di terminal pada mode debug.
+      if (kDebugMode) debugPrint('Token FCM: $token');
       if (token != null) await _saveToken(userId, token);
     } catch (e) {
       debugPrint('Gagal menyiapkan notifikasi: $e');
