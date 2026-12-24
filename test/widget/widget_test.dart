@@ -109,6 +109,13 @@ void main() {
     );
     await tester.pump();
 
+    // Tab Bahan terbuka lebih dulu; pindah ke tab Langkah.
+    expect(find.text('Kecap'), findsOneWidget);
+    await tester.ensureVisible(find.text('Langkah'));
+    await tester.pump();
+    await tester.tap(find.text('Langkah'));
+    await tester.pump();
+
     expect(find.text('Tumis bawang'), findsOneWidget);
   });
 

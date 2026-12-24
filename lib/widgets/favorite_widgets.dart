@@ -72,9 +72,7 @@ class FavoriteToggleButton extends StatelessWidget {
     );
 
     return Material(
-      color: Colors.white,
-      elevation: 3,
-      shadowColor: const Color(0x33000000),
+      color: Colors.white.withValues(alpha: 0.85),
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
