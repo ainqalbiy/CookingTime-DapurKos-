@@ -1,4 +1,4 @@
-/// Kategori resep dari TheMealDB.
+/// Kategori resep di aplikasi.
 ///
 /// CookingTime hanya memakai lima kategori ([supportedNames]). Daftar ini
 /// dan [_labels] adalah satu-satunya tempat untuk mengubah kategori yang
@@ -19,6 +19,24 @@ class RecipeCategory {
     'Dessert',
     'Vegan',
   ];
+
+  /// Slug kategori pada API resep untuk tiap kategori aplikasi. Kategori
+  /// API di luar daftar ini (sambal dan saus) tidak ditampilkan.
+  static const Map<String, List<String>> apiSlugs = {
+    'Breakfast': ['nasi-olahan-beras', 'mie-pasta-olahan-tepung'],
+    'Beef': ['daging-sapi-kambing'],
+    'Chicken': ['ayam-unggas', 'ikan-seafood'],
+    'Dessert': ['kudapan-jajanan-pasar', 'minuman-segar-hangat'],
+    'Vegan': ['sayuran-tumisan', 'sup-soto', 'tahu-tempe-telur'],
+  };
+
+  /// Kategori aplikasi untuk slug API, atau null bila tidak didukung.
+  static String? nameForSlug(String slug) {
+    for (final entry in apiSlugs.entries) {
+      if (entry.value.contains(slug)) return entry.key;
+    }
+    return null;
+  }
 
   /// Label tampilan berbahasa Indonesia. Nama asli tetap dipakai untuk
   /// memanggil API.

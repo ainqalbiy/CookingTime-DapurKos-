@@ -447,8 +447,9 @@ class _AboutCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        'Data resep dan gambar makanan berasal dari TheMealDB '
-        '(themealdb.com). Masukan dikirim ke API simulasi JSONPlaceholder '
+        'Data resep dan gambar makanan berasal dari API Resep Masakan '
+        '(github.com/Aldikurniawan19/api-resep-masakan). Masukan '
+        'dikirim ke API simulasi JSONPlaceholder '
         'dan tidak disimpan.',
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: AppColors.textSecondary,
