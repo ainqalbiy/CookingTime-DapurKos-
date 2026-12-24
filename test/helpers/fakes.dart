@@ -109,33 +109,43 @@ class FakeConnectivity extends Fake implements Connectivity {
       const Stream<List<ConnectivityResult>>.empty();
 }
 
-/// Tiruan TheMealDB. Hanya kategori Chicken yang berisi [sampleRecipe].
+/// Tiruan API resep. Hanya kategori ayam-unggas yang berisi [sampleRecipe].
 /// Bila [isOffline] mengembalikan true, setiap permintaan gagal.
 http.Client mealClient({bool Function()? isOffline}) {
+  const summary = {
+    'id': '1',
+    'name': 'Ayam Kecap',
+    'origin': 'Indonesian',
+    'category': {'slug': 'ayam-unggas', 'name': 'Ayam & Unggas'},
+  };
+  const detail = {
+    ...summary,
+    'ingredientGroups': [
+      {
+        'orderIndex': 0,
+        'ingredients': [
+          {'name': 'Kecap', 'amount': 1, 'unit': 'sdm', 'orderIndex': 0},
+        ],
+      },
+    ],
+    'steps': [
+      {'stepNumber': 2, 'instruction': 'Masukkan ayam'},
+      {'stepNumber': 1, 'instruction': 'Tumis bawang'},
+    ],
+  };
+
   return MockClient((request) async {
     if (isOffline?.call() ?? false) {
       throw http.ClientException('offline');
     }
-    final path = request.url.path;
     final Object body;
-    if (path.endsWith('categories.php')) {
+    if (request.url.path.endsWith('/recipes')) {
+      final slug = request.url.queryParameters['category'];
       body = {
-        'categories': [
-          {'idCategory': '1', 'strCategory': 'Chicken'},
-        ],
-      };
-    } else if (path.endsWith('filter.php')) {
-      body = {
-        'meals': request.url.queryParameters['c'] == 'Chicken'
-            ? [
-                {'idMeal': '1', 'strMeal': 'Ayam Kecap'},
-              ]
-            : null,
+        'data': slug == null || slug == 'ayam-unggas' ? [summary] : <Object>[],
       };
     } else {
-      body = {
-        'meals': [sampleRecipe.toJson()],
-      };
+      body = {'data': detail};
     }
     return http.Response(jsonEncode(body), 200);
   });
