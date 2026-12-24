@@ -107,7 +107,7 @@ class ProfilePage extends StatelessWidget {
                       icon: Icons.notifications_outlined,
                       color: AppColors.mandarin,
                       title: 'Notifikasi',
-                      subtitle: 'Izin, token perangkat, dan riwayat pesan',
+                      subtitle: 'Info keamanan dan resep terbaru',
                       onTap: () => NotificationsPage.open(context),
                     ),
                     const _SoftDivider(),
