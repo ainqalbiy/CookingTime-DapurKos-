@@ -353,12 +353,12 @@ class _CategorySection extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<RecipeProvider>();
 
-    return FutureBuilder<List<RecipeCategory>>(
+    final list = FutureBuilder<List<RecipeCategory>>(
       future: provider.categoriesFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const SizedBox(
-            height: 92,
+            height: 132,
             child: Center(
               child: CircularProgressIndicator(color: AppColors.mandarin),
             ),
@@ -383,7 +383,8 @@ class _CategorySection extends StatelessWidget {
         // Tinggi mengikuti isi, sehingga aman saat ukuran huruf diperbesar.
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          // Jarak atas dan bawah memberi ruang untuk bayangan.
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -393,7 +394,8 @@ class _CategorySection extends StatelessWidget {
                 selected: provider.homeCategory == null,
                 onTap: () => provider.selectHomeCategory(null),
               ),
-              for (final category in categories)
+              for (final category in categories) ...[
+                const SizedBox(width: 14),
                 HomeCategoryItem(
                   label: category.label,
                   icon: categoryIcon(category.name),
@@ -401,10 +403,28 @@ class _CategorySection extends StatelessWidget {
                   selected: provider.homeCategory == category.name,
                   onTap: () => provider.selectHomeCategory(category.name),
                 ),
+              ],
             ],
           ),
         );
       },
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Text(
+            'Kategori',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        list,
+      ],
     );
   }
 }
