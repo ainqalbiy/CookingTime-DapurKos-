@@ -9,8 +9,10 @@ import '../state/notes_provider.dart';
 import '../state/theme_provider.dart';
 import '../theme/app_colors.dart';
 import '../widgets/category_item.dart';
+import '../widgets/edit_profile_dialog.dart';
 import '../widgets/feedback_sheet.dart';
 import '../widgets/pill_button.dart';
+import '../widgets/profile_photo.dart';
 import '../widgets/sync_tile.dart';
 import 'my_notes_page.dart';
 import 'notifications_page.dart';
@@ -79,6 +81,20 @@ class ProfilePage extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 18),
+                    _ProfileTile(
+                      icon: Icons.person_outline,
+                      color: AppColors.tropicana,
+                      title: 'Edit Profil',
+                      subtitle: 'Ubah nama dan foto',
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => EditProfileDialog(
+                          currentName:
+                              context.read<AuthProvider>().displayLabel,
+                        ),
+                      ),
+                    ),
+                    const _SoftDivider(),
                     _ProfileTile(
                       icon: Icons.edit_note,
                       color: AppColors.mandarin,
@@ -170,7 +186,7 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
-/// Avatar (inisial nama) dengan hiasan titik lembut, nama, dan email.
+/// Avatar (foto atau inisial nama) dengan hiasan titik lembut, nama, dan email.
 class _AccountHeader extends StatelessWidget {
   const _AccountHeader();
 
@@ -226,9 +242,8 @@ class _AccountHeader extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: CircleAvatar(
-                    backgroundColor: AppColors.mandarin,
-                    child: Text(
+                  child: ProfilePhoto(
+                    fallback: Text(
                       _initialOf(name),
                       style: textTheme.displaySmall?.copyWith(
                         color: Colors.white,

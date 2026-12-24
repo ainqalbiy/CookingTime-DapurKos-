@@ -9,6 +9,7 @@ import '../state/recipe_provider.dart';
 import '../theme/app_colors.dart';
 import '../widgets/category_item.dart';
 import '../widgets/popular_recipe_card.dart';
+import '../widgets/profile_photo.dart';
 import '../widgets/recipe_card.dart';
 import '../widgets/state_view.dart';
 import 'detail_page.dart';
@@ -74,10 +75,11 @@ class _HomeHeader extends StatelessWidget {
             const SizedBox(height: 16),
             Row(
               children: [
-                CircleAvatar(
+                ProfilePhoto(
                   radius: 22,
+                  editable: false,
                   backgroundColor: Colors.white,
-                  child: Text(
+                  fallback: Text(
                     _initialOf(name),
                     style: const TextStyle(
                       color: AppColors.sengaSengana,
