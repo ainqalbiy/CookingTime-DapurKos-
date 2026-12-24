@@ -5,15 +5,22 @@ import 'package:provider/provider.dart';
 
 import '../models/recipe_category.dart';
 import '../models/recipe_search_result.dart';
+import '../state/navigation_provider.dart';
 import '../state/recipe_provider.dart';
 import '../theme/app_colors.dart';
-import '../widgets/category_item.dart';
 import '../widgets/favorite_widgets.dart';
 import '../widgets/state_view.dart';
 import 'detail_page.dart';
 
-/// Halaman Cari: kolom cari dengan jeda ketik, riwayat pencarian, rel
-/// kategori vertikal di kiri, dan hasil di kanan.
+/// Lebar sidebar kategori, dan tambahan untuk tonjolan penanda.
+const double _sidebarWidth = 62;
+const double _bumpWidth = 14;
+
+/// Hijau lembut sidebar: warna Tropicana yang dicampur putih.
+final Color _sage = Color.lerp(AppColors.tropicana, Colors.white, 0.5)!;
+
+/// Halaman Cari: sidebar kategori vertikal di kiri (dengan tombol kembali),
+/// lalu panel putih berisi kolom cari, riwayat, dan hasil.
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key});
 
@@ -73,39 +80,60 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: _sage,
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        bottom: false,
+        child: Stack(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-              child: Text(
-                'Cari Resep',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
+            // Panel konten di kanan.
+            Positioned(
+              left: _sidebarWidth,
+              top: 8,
+              right: 0,
+              bottom: 0,
+              child: Material(
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: const BorderRadius.horizontal(
+                  left: Radius.circular(32),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 24, 16, 16),
+                      child: Text(
+                        'Cari Resep',
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
                     ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: _SearchField(
+                        controller: _controller,
+                        onChanged: _onChanged,
+                        onSubmitted: _onSubmitted,
+                        onClear: _clear,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    _HistoryBar(onSelected: _applyHistory),
+                    const SizedBox(height: 8),
+                    const Expanded(child: _SearchResults()),
+                  ],
+                ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: _SearchField(
-                controller: _controller,
-                onChanged: _onChanged,
-                onSubmitted: _onSubmitted,
-                onClear: _clear,
-              ),
-            ),
-            const SizedBox(height: 8),
-            _HistoryBar(onSelected: _applyHistory),
-            const SizedBox(height: 8),
-            const Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _CategoryRail(),
-                  Expanded(child: _SearchResults()),
-                ],
-              ),
+            // Sidebar digambar terakhir agar tonjolan penanda terlihat.
+            const Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: _sidebarWidth + _bumpWidth,
+              child: _Sidebar(),
             ),
           ],
         ),
@@ -134,40 +162,62 @@ class _SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
-      elevation: 1,
-      shadowColor: const Color(0x33000000),
-      shape: const StadiumBorder(),
-      child: ValueListenableBuilder<TextEditingValue>(
-        valueListenable: controller,
-        builder: (context, value, child) {
-          return TextField(
-            controller: controller,
-            textInputAction: TextInputAction.search,
-            style: const TextStyle(color: AppColors.textPrimary),
-            onChanged: onChanged,
-            onSubmitted: onSubmitted,
-            decoration: InputDecoration(
-              hintText: 'Cari nama resep, mis. chicken',
-              hintStyle: const TextStyle(color: AppColors.textSecondary),
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: value.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Hapus',
-                      icon: const Icon(Icons.close),
-                      onPressed: onClear,
+      color: AppColors.vanillaCream,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        children: [
+          Expanded(
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: controller,
+              builder: (context, value, child) {
+                return TextField(
+                  controller: controller,
+                  textInputAction: TextInputAction.search,
+                  style: const TextStyle(color: AppColors.textPrimary),
+                  onChanged: onChanged,
+                  onSubmitted: onSubmitted,
+                  decoration: InputDecoration(
+                    hintText: 'Mis. chicken',
+                    hintStyle: const TextStyle(
+                      color: AppColors.textSecondary,
                     ),
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 16,
-              ),
+                    suffixIcon: value.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Hapus',
+                            icon: const Icon(
+                              Icons.close,
+                              color: AppColors.textSecondary,
+                            ),
+                            onPressed: onClear,
+                          ),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 16,
+                    ),
+                  ),
+                );
+              },
             ),
-          );
-        },
+          ),
+          Material(
+            color: _sage,
+            borderRadius: BorderRadius.circular(16),
+            child: IconButton(
+              tooltip: 'Cari',
+              constraints: const BoxConstraints(minWidth: 52, minHeight: 52),
+              icon: const Icon(Icons.search, color: AppColors.textPrimary),
+              onPressed: () {
+                FocusScope.of(context).unfocus();
+                onSubmitted(controller.text);
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -195,7 +245,7 @@ class _HistoryBar extends StatelessWidget {
           Expanded(
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.only(left: 20, right: 8),
+              padding: const EdgeInsets.only(left: 16, right: 8),
               itemCount: history.length,
               separatorBuilder: (context, index) => const SizedBox(width: 8),
               itemBuilder: (context, index) => _HistoryChip(
@@ -224,9 +274,7 @@ class _HistoryChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Material(
-        color: Colors.white,
-        elevation: 1,
-        shadowColor: const Color(0x33000000),
+        color: AppColors.vanillaCream,
         shape: const StadiumBorder(),
         child: InkWell(
           customBorder: const StadiumBorder(),
@@ -260,104 +308,145 @@ class _HistoryChip extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------
-// Rel kategori vertikal
+// Sidebar kategori vertikal
 // -----------------------------------------------------------------------
 
-class _CategoryRail extends StatelessWidget {
-  const _CategoryRail();
+class _Sidebar extends StatelessWidget {
+  const _Sidebar();
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<RecipeProvider>();
     final selected = provider.searchCategory;
-    // Daftar tetap (bukan dari API) agar rel tetap tampil saat offline.
+    // Daftar tetap (bukan dari API) agar tetap tampil saat offline.
     final items = <String?>[null, ...RecipeCategory.supportedNames];
 
-    return Container(
-      width: 84,
-      margin: const EdgeInsets.fromLTRB(20, 4, 0, 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A000000),
-            blurRadius: 10,
-            offset: Offset(0, 2),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: _sidebarWidth,
+          height: 64,
+          child: Center(
+            child: IconButton(
+              tooltip: 'Kembali',
+              icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
+              // Sama dengan tombol back sistem di MainShell.
+              onPressed: () {
+                FocusScope.of(context).unfocus();
+                context.read<NavigationProvider>().goHome();
+              },
+            ),
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: ListView.builder(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          itemCount: items.length,
-          itemBuilder: (context, index) {
-            final name = items[index];
-            return _RailItem(
-              label: name == null ? 'Semua' : RecipeCategory.labelFor(name),
-              icon: categoryIcon(name),
-              selected: name == selected,
-              onTap: () => provider.selectSearchCategory(name),
-            );
-          },
         ),
-      ),
+        // Bila layar pendek (mendatar atau keyboard terbuka), daftar
+        // kategori bisa digulir.
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final name in items)
+                      _SidebarItem(
+                        label: name == null
+                            ? 'Semua'
+                            : RecipeCategory.labelFor(name),
+                        selected: name == selected,
+                        onTap: () => provider.selectSearchCategory(name),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _RailItem extends StatelessWidget {
-  const _RailItem({
+/// Satu kategori dengan teks tegak (dibaca dari bawah ke atas). Kategori
+/// terpilih bertitik Senga Sengana dan bertonjolan ke arah panel.
+class _SidebarItem extends StatelessWidget {
+  const _SidebarItem({
     required this.label,
-    required this.icon,
     required this.selected,
     required this.onTap,
   });
 
   final String label;
-  final IconData icon;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color:
-                    selected ? AppColors.sengaSengana : AppColors.vanillaCream,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                icon,
-                size: 22,
-                color: selected ? Colors.white : AppColors.mandarin,
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              width: _sidebarWidth,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: RotatedBox(
+                  quarterTurns: 3,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (selected) ...[
+                        const Icon(
+                          Icons.circle,
+                          size: 8,
+                          color: AppColors.sengaSengana,
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textPrimary,
+                          fontWeight:
+                              selected ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.2,
-                fontWeight: FontWeight.w600,
-                color:
-                    selected ? AppColors.sengaSengana : AppColors.textPrimary,
+          ),
+          if (selected)
+            GestureDetector(
+              onTap: onTap,
+              child: Container(
+                width: _bumpWidth,
+                height: 52,
+                alignment: Alignment.centerLeft,
+                decoration: BoxDecoration(
+                  color: _sage,
+                  borderRadius: const BorderRadius.horizontal(
+                    right: Radius.elliptical(_bumpWidth, 26),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.chevron_right,
+                  size: 12,
+                  color: AppColors.textPrimary,
+                ),
               ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -403,14 +492,19 @@ class _SearchResults extends StatelessWidget {
             if (result.fromCache) _OfflineBanner(result: result),
             Expanded(
               child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(12, 4, 20, 16),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  4,
+                  16,
+                  16 + MediaQuery.paddingOf(context).bottom,
+                ),
                 itemCount: result.recipes.length,
                 separatorBuilder: (context, index) =>
                     const SizedBox(height: 14),
                 itemBuilder: (context, index) {
                   final recipe = result.recipes[index];
                   return SizedBox(
-                    height: 200,
+                    height: 220,
                     child: FavoriteRecipeCard(
                       recipe: recipe,
                       onTap: () => DetailPage.open(context, recipe),
@@ -444,7 +538,7 @@ class _OfflineBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(12, 0, 20, 8),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.daisyDesi,
