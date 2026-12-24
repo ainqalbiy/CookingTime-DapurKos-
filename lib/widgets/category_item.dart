@@ -74,7 +74,8 @@ class CategoryItem extends StatelessWidget {
   }
 }
 
-/// Kategori di Beranda: gambar dalam lingkaran dengan nama di bawahnya.
+/// Kategori di Beranda: kapsul vertikal dengan gambar dalam lingkaran di
+/// bagian atas dan nama di bawahnya. Kategori aktif berlatar Daisy Desi.
 /// Bila [imageUrl] kosong atau gagal dimuat, [icon] yang ditampilkan.
 class HomeCategoryItem extends StatelessWidget {
   const HomeCategoryItem({
@@ -94,61 +95,70 @@ class HomeCategoryItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final textScaler = MediaQuery.textScalerOf(context);
+    // Kapsul ikut membesar bila ukuran huruf sistem diperbesar.
+    final width = 72 * (textScaler.scale(12) / 12).clamp(1.0, 1.5);
+    final height = 86 + textScaler.scale(30);
+    final radius = BorderRadius.circular(width / 2);
     final fallback = Icon(icon, size: 28, color: AppColors.tropicana);
 
     return Semantics(
       button: true,
       selected: selected,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: SizedBox(
-          width: 76,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 62,
-                  height: 62,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: selected ? AppColors.daisyDesi : Colors.white,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: selected
-                          ? AppColors.sengaSengana
-                          : AppColors.kiwiColada,
-                      width: selected ? 2.5 : 1.5,
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: Material(
+          color: selected ? AppColors.daisyDesi : Colors.white,
+          elevation: selected ? 5 : 2,
+          shadowColor: Color(selected ? 0x66000000 : 0x33000000),
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(4, 8, 4, 10),
+              child: Column(
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color:
+                          selected ? Colors.white : AppColors.vanillaCream,
+                      shape: BoxShape.circle,
+                    ),
+                    child: imageUrl.isEmpty
+                        ? fallback
+                        : Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: CachedNetworkImage(
+                              imageUrl: imageUrl,
+                              fit: BoxFit.contain,
+                              errorWidget: (context, url, error) => fallback,
+                            ),
+                          ),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        label,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.2,
+                          color: AppColors.textPrimary,
+                          fontWeight:
+                              selected ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                      ),
                     ),
                   ),
-                  child: imageUrl.isEmpty
-                      ? fallback
-                      : Padding(
-                          padding: const EdgeInsets.all(7),
-                          child: CachedNetworkImage(
-                            imageUrl: imageUrl,
-                            fit: BoxFit.contain,
-                            errorWidget: (context, url, error) => fallback,
-                          ),
-                        ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  label,
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.2,
-                    color: selected ? scheme.primary : scheme.onSurface,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
