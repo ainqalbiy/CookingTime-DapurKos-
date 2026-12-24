@@ -22,7 +22,6 @@ class DetailPage extends StatelessWidget {
 
   final Recipe recipe;
 
-  static const double _photoHeight = 340;
   static const double _overlap = 36;
 
   /// Membuka halaman detail untuk [recipe].
@@ -35,7 +34,11 @@ class DetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final contentTop = _photoHeight - _overlap;
+    // Foto TheMealDB berbentuk persegi: setinggi lebar layar agar utuh,
+    // tetapi paling banyak setengah tinggi layar.
+    final photoHeight =
+        media.size.width.clamp(0.0, media.size.height * 0.5).toDouble();
+    final contentTop = photoHeight - _overlap;
 
     return Scaffold(
       backgroundColor: AppColors.vanillaCream,
@@ -45,7 +48,7 @@ class DetailPage extends StatelessWidget {
             top: 0,
             left: 0,
             right: 0,
-            height: _photoHeight,
+            height: photoHeight,
             child: RecipeImage(url: recipe.thumbnail),
           ),
           Positioned.fill(
@@ -65,19 +68,14 @@ class DetailPage extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,
                   borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(32),
+                    top: Radius.circular(36),
                   ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _Header(recipe: recipe),
-                    const SizedBox(height: 16),
-                    NotesEntry(
-                      recipe: recipe,
-                      onTap: () => NotesPage.open(context, recipe),
-                    ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
                     _DetailBody(recipe: recipe),
                   ],
                 ),
@@ -103,7 +101,7 @@ class DetailPage extends StatelessWidget {
   }
 }
 
-/// Label kategori dan nama resep.
+/// Nama resep sebagai judul utama.
 class _Header extends StatelessWidget {
   const _Header({required this.recipe});
 
@@ -111,212 +109,290 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (recipe.category.isNotEmpty) ...[
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            decoration: BoxDecoration(
-              color: AppColors.daisyDesi,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              RecipeCategory.labelFor(recipe.category),
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+    return Text(
+      recipe.name,
+      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+            height: 1.25,
           ),
-          const SizedBox(height: 10),
-        ],
-        Text(
-          recipe.name,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                height: 1.25,
-              ),
-        ),
-      ],
     );
   }
 }
 
 /// Bahan dan langkah. Memuat detail dari API bila resep masih ringkasan.
-class _DetailBody extends StatelessWidget {
+class _DetailBody extends StatefulWidget {
   const _DetailBody({required this.recipe});
 
   final Recipe recipe;
 
   @override
+  State<_DetailBody> createState() => _DetailBodyState();
+}
+
+class _DetailBodyState extends State<_DetailBody> {
+  // State lokal tampilan: tab mana yang terbuka. Disimpan di sini agar tidak
+  // kembali ke Bahan saat sumber data berganti (mis. setelah difavoritkan).
+  bool _showSteps = false;
+
+  Widget _content(Recipe full, Widget notes) {
+    return _DetailContent(
+      recipe: full,
+      notes: notes,
+      showSteps: _showSteps,
+      onTabChanged: (value) => setState(() => _showSteps = value),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final recipe = widget.recipe;
+    // Catatan tetap bisa dibuka walaupun detail resep gagal dimuat.
+    final Widget notes = NotesEntry(
+      recipe: recipe,
+      onTap: () => NotesPage.open(context, recipe),
+    );
+
     // Resep sudah lengkap: tampilkan langsung tanpa loading.
-    if (recipe.hasDetails) return _DetailContent(recipe: recipe);
+    if (recipe.hasDetails) return _content(recipe, notes);
 
     // Resep favorit sudah tersimpan lengkap di SQLite: pakai itu, sehingga
     // detailnya tetap terbuka tanpa internet.
     final saved = context.select<FavoriteProvider, Recipe?>(
       (p) => p.detailedRecipe(recipe.id),
     );
-    if (saved != null) return _DetailContent(recipe: saved);
+    if (saved != null) return _content(saved, notes);
 
     final provider = context.watch<RecipeProvider>();
+
+    Widget withNotes(Widget state) => Column(children: [notes, state]);
 
     return FutureBuilder<Recipe>(
       future: provider.detailFuture(recipe),
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const SizedBox(
-            height: 220,
-            child: StateView.loading(message: 'Memuat resep...'),
+          return withNotes(
+            const SizedBox(
+              height: 220,
+              child: StateView.loading(message: 'Memuat resep...'),
+            ),
           );
         }
         if (snapshot.hasError) {
-          return SizedBox(
-            height: 300,
-            child: StateView.fromError(
-              snapshot.error!,
-              onRetry: () => provider.reloadDetail(recipe),
+          return withNotes(
+            SizedBox(
+              height: 300,
+              child: StateView.fromError(
+                snapshot.error!,
+                onRetry: () => provider.reloadDetail(recipe),
+              ),
             ),
           );
         }
 
         final full = snapshot.data;
         if (full == null) {
-          return const SizedBox(
-            height: 220,
-            child: StateView.empty(message: 'Detail resep tidak tersedia.'),
+          return withNotes(
+            const SizedBox(
+              height: 220,
+              child: StateView.empty(message: 'Detail resep tidak tersedia.'),
+            ),
           );
         }
-        return _DetailContent(recipe: full);
+        return _content(full, notes);
       },
     );
   }
 }
 
 class _DetailContent extends StatelessWidget {
-  const _DetailContent({required this.recipe});
+  const _DetailContent({
+    required this.recipe,
+    required this.notes,
+    required this.showSteps,
+    required this.onTabChanged,
+  });
 
   final Recipe recipe;
+  final Widget notes;
+  final bool showSteps;
+  final ValueChanged<bool> onTabChanged;
+
+  /// Ringkasan yang disusun hanya dari data resep (sumber data tidak
+  /// menyediakan deskripsi).
+  String get _summary {
+    final parts = <String>[
+      if (recipe.area.isNotEmpty) 'Masakan ${recipe.area}',
+      if (recipe.tags.isNotEmpty) recipe.tags.join(', '),
+    ];
+    return parts.join(' • ');
+  }
 
   @override
   Widget build(BuildContext context) {
     final steps = recipe.steps;
+    final textTheme = Theme.of(context).textTheme;
+    final muted = Theme.of(context).colorScheme.onSurface.withValues(
+          alpha: 0.65,
+        );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (_summary.isNotEmpty) ...[
+          Text(
+            _summary,
+            style: textTheme.bodyMedium?.copyWith(color: muted, height: 1.5),
+          ),
+          const SizedBox(height: 16),
+        ],
         Row(
           children: [
             Expanded(
-              child: _InfoChip(
+              child: _InfoItem(
                 icon: Icons.public,
-                value: recipe.area.isEmpty ? '-' : recipe.area,
-                caption: 'Asal',
+                value: recipe.area.isEmpty ? 'Asal -' : recipe.area,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 12),
             Expanded(
-              child: _InfoChip(
-                icon: Icons.shopping_basket,
-                value: '${recipe.ingredients.length}',
-                caption: 'Bahan',
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _InfoChip(
-                icon: Icons.format_list_numbered,
-                value: '${steps.length}',
-                caption: 'Langkah',
+              child: _InfoItem(
+                icon: Icons.restaurant_menu,
+                value: recipe.category.isEmpty
+                    ? 'Resep'
+                    : RecipeCategory.labelFor(recipe.category),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 28),
-        const _SectionTitle('Bahan'),
-        const SizedBox(height: 8),
-        if (recipe.ingredients.isEmpty)
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _InfoItem(
+                icon: Icons.shopping_basket,
+                value: '${recipe.ingredients.length} bahan',
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _InfoItem(
+                icon: Icons.format_list_numbered,
+                value: '${steps.length} langkah',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        notes,
+        const SizedBox(height: 20),
+        _SegmentedTabs(showSteps: showSteps, onChanged: onTabChanged),
+        const SizedBox(height: 24),
+        Text(
+          showSteps ? 'Cara Memasak' : 'Daftar Bahan',
+          style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        Text(
+          showSteps
+              ? '${steps.length} tahap'
+              : '${recipe.ingredients.length} item',
+          style: textTheme.bodySmall?.copyWith(color: muted),
+        ),
+        const SizedBox(height: 12),
+        if (showSteps)
+          if (steps.isEmpty)
+            const Text('Langkah memasak tidak tersedia.')
+          else
+            for (var i = 0; i < steps.length; i++)
+              _StepRow(number: i + 1, text: steps[i])
+        else if (recipe.ingredients.isEmpty)
           const Text('Daftar bahan tidak tersedia.')
         else
           for (final ingredient in recipe.ingredients)
             _IngredientRow(ingredient: ingredient),
-        const SizedBox(height: 28),
-        const _SectionTitle('Langkah'),
-        const SizedBox(height: 8),
-        if (steps.isEmpty)
-          const Text('Langkah memasak tidak tersedia.')
-        else
-          for (var i = 0; i < steps.length; i++)
-            _StepRow(number: i + 1, text: steps[i]),
       ],
     );
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.title);
+/// Satu informasi singkat: ikon dalam lingkaran dan teks.
+class _InfoItem extends StatelessWidget {
+  const _InfoItem({required this.icon, required this.value});
 
-  final String title;
+  final IconData icon;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
+    return Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: const BoxDecoration(
+            color: AppColors.vanillaCream,
+            shape: BoxShape.circle,
           ),
+          child: Icon(icon, size: 20, color: AppColors.sengaSengana),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            value,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _InfoChip extends StatelessWidget {
-  const _InfoChip({
-    required this.icon,
-    required this.value,
-    required this.caption,
-  });
+/// Tab bersegmen "Bahan" dan "Langkah".
+class _SegmentedTabs extends StatelessWidget {
+  const _SegmentedTabs({required this.showSteps, required this.onChanged});
 
-  final IconData icon;
-  final String value;
-  final String caption;
+  final bool showSteps;
+  final ValueChanged<bool> onChanged;
+
+  Widget _tab(String label, bool value) {
+    final selected = showSteps == value;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: selected ? AppColors.sengaSengana : Colors.transparent,
+          shape: const StadiumBorder(),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: () => onChanged(value),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: selected ? Colors.white : AppColors.textPrimary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
-      decoration: BoxDecoration(
-        color: AppColors.daisyDesi,
-        borderRadius: BorderRadius.circular(28),
+      padding: const EdgeInsets.all(4),
+      decoration: const ShapeDecoration(
+        color: AppColors.vanillaCream,
+        shape: StadiumBorder(),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 22, color: AppColors.sengaSengana),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            // Warna tetap: latar chip selalu kuning, juga di mode gelap.
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          Text(
-            caption,
-            style: const TextStyle(
-              fontSize: 11,
-              color: AppColors.textPrimary,
-            ),
-          ),
-        ],
-      ),
+      child: Row(children: [_tab('Bahan', false), _tab('Langkah', true)]),
     );
   }
 }
@@ -328,40 +404,53 @@ class _IngredientRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppColors.vanillaCream,
+        borderRadius: BorderRadius.circular(20),
+      ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 7),
-            child: Container(
-              width: 8,
-              height: 8,
-              decoration: const BoxDecoration(
-                color: AppColors.mandarin,
-                shape: BoxShape.circle,
-              ),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.restaurant,
+              size: 18,
+              color: AppColors.mandarin,
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  if (ingredient.measure.isNotEmpty)
-                    TextSpan(
-                      text: '${ingredient.measure} ',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  TextSpan(text: ingredient.name),
-                ],
+            flex: 3,
+            child: Text(
+              ingredient.name,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w600,
               ),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    height: 1.4,
-                  ),
             ),
           ),
+          if (ingredient.measure.isNotEmpty) ...[
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 2,
+              child: Text(
+                ingredient.measure,
+                textAlign: TextAlign.right,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -422,9 +511,8 @@ class _RoundButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
-      elevation: 3,
-      shadowColor: const Color(0x33000000),
+      // Semi-transparan agar menyatu dengan foto tetapi tetap terlihat.
+      color: Colors.white.withValues(alpha: 0.85),
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),

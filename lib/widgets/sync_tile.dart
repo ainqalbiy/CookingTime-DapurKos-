@@ -41,23 +41,23 @@ class SyncTile extends StatelessWidget {
     }
 
     return Material(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(20),
+      type: MaterialType.transparency,
+      borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: state.status == SyncStatus.syncing ? null : provider.syncNow,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(
             children: [
               Container(
                 width: 44,
                 height: 44,
-                decoration: const BoxDecoration(
-                  color: AppColors.daisyDesi,
-                  shape: BoxShape.circle,
+                decoration: BoxDecoration(
+                  color: AppColors.tropicana.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(icon, color: AppColors.sengaSengana),
+                child: Icon(icon, color: AppColors.tropicana),
               ),
               const SizedBox(width: 14),
               Expanded(
