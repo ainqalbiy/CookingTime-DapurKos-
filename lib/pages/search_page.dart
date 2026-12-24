@@ -180,7 +180,7 @@ class _SearchField extends StatelessWidget {
                   onChanged: onChanged,
                   onSubmitted: onSubmitted,
                   decoration: InputDecoration(
-                    hintText: 'Mis. rendang',
+                    hintText: 'Mis. chicken',
                     hintStyle: const TextStyle(
                       color: AppColors.textSecondary,
                     ),
