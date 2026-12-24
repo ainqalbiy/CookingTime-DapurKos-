@@ -16,8 +16,10 @@ import 'detail_page.dart';
 const double _sidebarWidth = 62;
 const double _bumpWidth = 14;
 
-/// Hijau lembut sidebar: warna Tropicana yang dicampur putih.
-final Color _sage = Color.lerp(AppColors.tropicana, Colors.white, 0.5)!;
+/// Warna hangat sidebar: Daisy Desi yang dilembutkan dengan putih, senada
+/// dengan warna utama aplikasi.
+final Color _sidebarColor =
+    Color.lerp(AppColors.daisyDesi, Colors.white, 0.3)!;
 
 /// Halaman Cari: sidebar kategori vertikal di kiri (dengan tombol kembali),
 /// lalu panel putih berisi kolom cari, riwayat, dan hasil.
@@ -80,7 +82,7 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _sage,
+      backgroundColor: _sidebarColor,
       body: SafeArea(
         bottom: false,
         child: Stack(
@@ -205,7 +207,7 @@ class _SearchField extends StatelessWidget {
             ),
           ),
           Material(
-            color: _sage,
+            color: _sidebarColor,
             borderRadius: BorderRadius.circular(16),
             child: IconButton(
               tooltip: 'Cari',
@@ -434,7 +436,7 @@ class _SidebarItem extends StatelessWidget {
                 height: 52,
                 alignment: Alignment.centerLeft,
                 decoration: BoxDecoration(
-                  color: _sage,
+                  color: _sidebarColor,
                   borderRadius: const BorderRadius.horizontal(
                     right: Radius.elliptical(_bumpWidth, 26),
                   ),
