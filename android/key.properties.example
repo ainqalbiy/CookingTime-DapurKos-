@@ -1,0 +1,5 @@
+# Salin menjadi android/key.properties lalu isi. Jangan commit key.properties.
+storePassword=ISI_KATA_SANDI
+keyPassword=ISI_KATA_SANDI
+keyAlias=dapurkos
+storeFile=C:/Users/NAMA_KAMU/dapurkos-release.jks
