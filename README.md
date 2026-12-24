@@ -22,6 +22,7 @@ Katalog resep hemat untuk mahasiswa kos. Pengguna dapat mencari resep, melihat b
 - Notifikasi (Firebase Cloud Messaging)
 - Tema terang, gelap, atau mengikuti sistem
 - Kirim masukan (API simulasi)
+- Edit profil: ubah nama dan foto profil (foto tampil di Profil dan Beranda)
 
 ## Cara menjalankan
 
@@ -71,7 +72,7 @@ Kategori: Breakfast (Sarapan), Beef (Makan Siang), Chicken (Makan Malam), Desser
 
 | Path | Isi |
 |------|-----|
-| `users/{uid}` | fcmToken, fcmTokenUpdatedAt, platform |
+| `users/{uid}` | fcmToken, fcmTokenUpdatedAt, platform, photo |
 | `users/{uid}/favorites/{recipeId}` | recipeId, recipe, savedAt, updatedAt, deleted |
 | `users/{uid}/notes/{noteId}` | id, recipeId, recipeName, content, createdAt, updatedAt, deleted |
 
