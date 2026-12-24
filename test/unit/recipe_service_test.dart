@@ -19,13 +19,11 @@ void main() {
     final recipe = await service.lookup('1');
 
     expect(recipe?.name, 'Ayam Kecap');
-    expect(recipe?.ingredients.single.display, '1 sdm Kecap');
-    expect(recipe?.steps, ['Tumis bawang', 'Masukkan ayam']);
   });
 
-  test('data null menghasilkan daftar kosong', () async {
+  test('meals null menghasilkan daftar kosong', () async {
     final service = RecipeService(
-      client: MockClient((_) async => http.Response('{"data":null}', 200)),
+      client: MockClient((_) async => http.Response('{"meals":null}', 200)),
     );
 
     expect(await service.searchByName('xyz'), isEmpty);

@@ -36,8 +36,8 @@ class Recipe {
     this.ingredients = const [],
   });
 
-  /// Batas jumlah bahan yang disimpan dan dibaca kembali.
-  static const int _maxIngredients = 60;
+  /// Batas pembacaan kolom bahan (API TheMealDB memakai maksimal 20).
+  static const int _maxIngredients = 30;
 
   final String id;
   final String name;
