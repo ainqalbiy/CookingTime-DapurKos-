@@ -7,26 +7,6 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    // Dokumen pengguna hanya menyimpan token FCM perangkat.
-    match /users/{userId} {
-      allow read: if isOwner(userId);
-      allow create, update: if isOwner(userId)
-        && request.resource.data.keys()
-             .hasOnly(['fcmToken', 'fcmTokenUpdatedAt', 'platform']);
-
-      // Penghapusan memakai penanda "deleted" (soft delete), sehingga
-      // operasi delete tidak diizinkan.
-      match /favorites/{recipeId} {
-        allow read: if isOwner(userId);
-        allow create, update: if isOwner(userId) && isFavorite(recipeId);
-      }
-
-      match /notes/{noteId} {
-        allow read: if isOwner(userId);
-        allow create, update: if isOwner(userId) && isNote(noteId);
-      }
-    }
-
     function isFavorite(recipeId) {
       let data = request.resource.data;
       return data.keys().hasOnly(
@@ -51,6 +31,28 @@ service cloud.firestore {
         && data.createdAt is int
         && data.updatedAt is int
         && data.deleted is bool;
+    }
+
+    // Dokumen pengguna menyimpan token FCM perangkat dan foto profil.
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys()
+             .hasOnly(['fcmToken', 'fcmTokenUpdatedAt', 'platform', 'photo'])
+        && request.resource.data.get('photo', '') is string
+        && request.resource.data.get('photo', '').size() <= 700000;
+
+      // Penghapusan memakai penanda "deleted" (soft delete), sehingga
+      // operasi delete tidak diizinkan.
+      match /favorites/{recipeId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isFavorite(recipeId);
+      }
+
+      match /notes/{noteId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isNote(noteId);
+      }
     }
   }
 }
