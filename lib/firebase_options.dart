@@ -41,12 +41,12 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyCMiPcvYyfFcg3TmXZh9v3qepLzn7SnhT4',
-    appId: '1:313694221879:web:de92b42803e7d1959a31b2',
-    messagingSenderId: '313694221879',
-    projectId: 'cookingtime-1f6db',
-    authDomain: 'cookingtime-1f6db.firebaseapp.com',
-    storageBucket: 'cookingtime-1f6db.firebasestorage.app',
+    apiKey: 'AIzaSyC3TfLQzVXj-l_mnzKp2nS3pX02vyu4QzM',
+    appId: '1:301720600096:web:2dbb589ee2bf4e2f0b0645',
+    messagingSenderId: '301720600096',
+    projectId: 'cookingtime-fe1cf',
+    authDomain: 'cookingtime-fe1cf.firebaseapp.com',
+    storageBucket: 'cookingtime-fe1cf.firebasestorage.app',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
